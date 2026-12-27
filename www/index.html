@@ -1,0 +1,4308 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0c1726" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>سباق الجول | لعبة طابة وسيارتين</title>
+  <style>
+    :root {
+      --bg-dark: #0c1726;
+      --panel: rgba(12, 23, 38, 0.84);
+      --panel-border: rgba(255, 255, 255, 0.16);
+      --blue: #2596ff;
+      --blue-glow: rgba(37, 150, 255, 0.45);
+      --orange: #ff6b2b;
+      --orange-glow: rgba(255, 107, 43, 0.45);
+      --grass-a: #2f9e44;
+      --grass-b: #288f3d;
+      --gold: #ffd43b;
+      --text: #f8fafc;
+      --muted: #b6c6d9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #0d2137 0%, #091522 100%);
+      color: var(--text);
+      font-family: "Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", Arial, sans-serif;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Scoreboard Bar */
+    .hud-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: linear-gradient(180deg, rgba(8, 17, 29, 0.94), rgba(8, 17, 29, 0.78));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      flex-shrink: 0;
+      min-height: 54px;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--panel-border);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .scoreboard {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      background: rgba(15, 28, 46, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      direction: ltr;
+    }
+
+    .team-score {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      font-weight: 800;
+      font-size: 20px;
+      min-width: 78px;
+      justify-content: center;
+    }
+
+    .team-score.blue {
+      background: linear-gradient(90deg, rgba(37, 150, 255, 0.38), rgba(37, 150, 255, 0.14));
+      border-right: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .team-score.orange {
+      background: linear-gradient(90deg, rgba(255, 107, 43, 0.14), rgba(255, 107, 43, 0.38));
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .team-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .team-dot.blue {
+      background: var(--blue);
+      box-shadow: 0 0 10px var(--blue);
+    }
+
+    .team-dot.orange {
+      background: var(--orange);
+      box-shadow: 0 0 10px var(--orange);
+    }
+
+    .timer-box {
+      padding: 6px 14px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: 0.5px;
+      min-width: 74px;
+      text-align: center;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timer-box.overtime {
+      color: var(--gold);
+      animation: pulseText 0.9s infinite alternate;
+    }
+
+    @keyframes pulseText {
+      from { opacity: 0.7; }
+      to { opacity: 1; }
+    }
+
+    /* Stage */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      overflow: hidden;
+      background: #143658;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Boost Bars Floating Inside Stage Top */
+    .boost-strip {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      gap: 12px;
+      direction: ltr;
+    }
+
+    .boost-card {
+      width: min(170px, 36vw);
+      background: rgba(8, 17, 29, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 4px;
+      backdrop-filter: blur(4px);
+    }
+
+    .boost-track {
+      height: 9px;
+      width: 100%;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .boost-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    .boost-fill.blue {
+      background: linear-gradient(90deg, #1b6fe8, #4ad0ff);
+      box-shadow: 0 0 10px var(--blue-glow);
+    }
+
+    .boost-fill.orange {
+      background: linear-gradient(90deg, #ff9f1c, #ff4d2e);
+      box-shadow: 0 0 10px var(--orange-glow);
+      margin-left: auto;
+    }
+
+    /* Overlays */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at center, rgba(10, 22, 38, 0.48), rgba(7, 15, 26, 0.8));
+      backdrop-filter: blur(5px);
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 470px;
+      background: rgba(12, 24, 41, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 22px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+      text-align: center;
+    }
+
+    .title-badge {
+      display: inline-block;
+      background: rgba(255, 212, 59, 0.16);
+      border: 1px solid rgba(255, 212, 59, 0.4);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 5vw, 34px);
+      line-height: 1.2;
+      font-weight: 900;
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .seg-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .seg-group.three {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(47, 158, 68, 0.9), rgba(34, 139, 230, 0.85));
+      border-color: rgba(255, 255, 255, 0.45);
+      box-shadow: 0 6px 18px rgba(34, 139, 230, 0.28);
+    }
+
+    .primary-btn {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #0b1623;
+      background: linear-gradient(135deg, #ffe066, #ff9f1c);
+      box-shadow: 0 10px 26px rgba(255, 159, 28, 0.35);
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      margin-top: 6px;
+    }
+
+    .primary-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .secondary-btn {
+      width: 100%;
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      margin-top: 8px;
+    }
+
+    .keys-hint {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    .key-box {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 8px 6px;
+      line-height: 1.5;
+    }
+
+    .key-box strong.b { color: #67c2ff; }
+    .key-box strong.o { color: #ff9c6e; }
+
+    /* Center Banner (Goal / Countdown) */
+    .banner {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .banner.hidden {
+      display: none;
+    }
+
+    .banner-text {
+      font-size: clamp(38px, 9vw, 76px);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 8px 28px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 212, 59, 0.55);
+      padding: 10px 26px;
+      border-radius: 20px;
+      transform: scale(1);
+      animation: popIn 0.25s ease-out;
+      text-align: center;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.55); opacity: 0; }
+      75% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Touch Controls */
+    .touch-controls {
+      position: relative;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px 14px;
+      background: rgba(8, 17, 29, 0.9);
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      gap: 14px;
+      flex-shrink: 0;
+      direction: ltr;
+      width: 100%;
+    }
+
+    .touch-controls.visible {
+      display: flex;
+    }
+
+    .touch-group {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pad-btn {
+      width: 58px;
+      height: 52px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .pad-btn.active,
+    .pad-btn:active {
+      background: rgba(255, 255, 255, 0.28);
+      transform: scale(0.94);
+    }
+
+    .pad-btn.jump {
+      width: 68px;
+      background: rgba(47, 158, 68, 0.35);
+      border-color: rgba(112, 240, 140, 0.45);
+      font-size: 14px;
+    }
+
+    .pad-btn.boost {
+      width: 68px;
+      background: rgba(255, 159, 28, 0.35);
+      border-color: rgba(255, 212, 59, 0.55);
+      font-size: 14px;
+    }
+
+    /* Stage Pill & 100-Stage Picker Modal */
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 212, 59, 0.14);
+      border: 1px solid rgba(255, 212, 59, 0.36);
+      color: var(--gold);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .stage-pill:hover {
+      background: rgba(255, 212, 59, 0.24);
+    }
+
+    .stages-card {
+      max-width: 780px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 18px 14px;
+      text-align: right;
+    }
+
+    .stages-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .stages-header h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 900;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .filter-chip {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .filter-chip.active {
+      background: var(--gold);
+      color: #0b1623;
+      border-color: var(--gold);
+    }
+
+    .stages-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+      gap: 8px;
+      overflow-y: auto;
+      padding: 2px 4px 6px;
+      flex: 1;
+      min-height: 200px;
+      max-height: 56vh;
+    }
+
+    .stage-item {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: right;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .stage-item:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .stage-item.current {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.35);
+    }
+
+    .stage-swatch {
+      height: 36px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 7px;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    .stage-meta {
+      padding: 6px 8px 7px;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .stage-meta .name {
+      font-weight: 800;
+      font-size: 12px;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-meta .tag {
+      color: var(--muted);
+      font-size: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-done {
+      color: var(--gold);
+      font-size: 12px;
+    }
+
+    .hud-stage-tag {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      background: rgba(8, 17, 29, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+      backdrop-filter: blur(4px);
+      white-space: nowrap;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Coins & Garage Shop */
+    .coins-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 212, 59, 0.16);
+      border: 1px solid rgba(255, 212, 59, 0.48);
+      color: #ffe066;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .coins-pill:hover {
+      background: rgba(255, 212, 59, 0.28);
+    }
+
+    .garage-card {
+      max-width: 680px;
+      max-height: 88%;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      text-align: right;
+    }
+
+    .garage-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .garage-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 10px;
+      overflow-y: auto;
+      max-height: 54vh;
+      padding: 2px;
+    }
+
+    .car-shop-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: right;
+    }
+
+    .car-shop-item.equipped {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.28);
+    }
+
+    .car-preview {
+      height: 54px;
+      border-radius: 10px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.22));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .mini-car {
+      width: 66px;
+      height: 22px;
+      border-radius: 8px 12px 5px 5px;
+      position: relative;
+      box-shadow: 0 6px 10px rgba(0,0,0,0.4);
+    }
+
+    .mini-car::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: -11px;
+      width: 34px;
+      height: 13px;
+      border-radius: 7px 9px 0 0;
+      background: inherit;
+      filter: brightness(1.18);
+    }
+
+    .mini-car::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      bottom: -6px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #18222f;
+      border: 2px solid #d8e2ec;
+      box-shadow: 36px 0 0 #18222f, 36px 0 0 2px #d8e2ec;
+    }
+
+    .car-shop-title {
+      font-weight: 900;
+      font-size: 14px;
+    }
+
+    .car-shop-stats {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .shop-btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      color: #0b1623;
+      background: linear-gradient(135deg, #ffe066, #ff9f1c);
+      margin-top: auto;
+    }
+
+    .shop-btn.equipped {
+      background: rgba(47, 158, 68, 0.25);
+      border: 1px solid rgba(105, 219, 124, 0.6);
+      color: #8ce99a;
+    }
+
+    .shop-btn.equip {
+      background: rgba(59, 130, 246, 0.35);
+      border: 1px solid rgba(116, 192, 252, 0.6);
+      color: #e7f5ff;
+    }
+
+    .shop-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .upgrade-row {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .upgrade-info h3 {
+      margin: 0 0 3px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .upgrade-info p {
+      margin: 0 0 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pips {
+      display: flex;
+      gap: 5px;
+    }
+
+    .pip {
+      width: 18px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .pip.on {
+      background: linear-gradient(90deg, #ffe066, #ff6b2b);
+      box-shadow: 0 0 8px rgba(255, 159, 28, 0.5);
+    }
+
+    .reward-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 212, 59, 0.16);
+      border: 1px solid rgba(255, 212, 59, 0.45);
+      color: #ffe066;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 15px;
+      margin: 6px 0 12px;
+    }
+
+    .boost-card.blue-boost {
+      transition: width 0.2s ease;
+    }
+
+    /* Landscape Mode Optimization & Rotate Tip */
+    .rotate-tip {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 17, 29, 0.86);
+      border: 1px solid rgba(255, 212, 59, 0.5);
+      color: #ffe066;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (orientation: portrait) and (max-width: 820px) {
+      .rotate-tip {
+        display: inline-flex;
+      }
+    }
+
+    /* Compact Landscape Bars for Phones Turned Sideways */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .hud-bar {
+        padding: 4px 10px;
+        min-height: 40px;
+      }
+      .icon-btn, .stage-pill, .coins-pill {
+        padding: 4px 8px;
+        font-size: 11px;
+      }
+      .icon-btn span.label {
+        display: none;
+      }
+      .team-score {
+        min-width: 52px;
+        padding: 3px 8px;
+        font-size: 15px;
+      }
+      .timer-box {
+        min-width: 56px;
+        padding: 3px 8px;
+        font-size: 14px;
+      }
+      .hud-stage-tag {
+        top: 22px;
+        font-size: 10px;
+        padding: 2px 9px;
+      }
+      .touch-controls {
+        position: absolute;
+        bottom: 10px;
+        left: 16px;
+        right: 16px;
+        width: auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        background: transparent;
+        border-top: none;
+        padding: 0;
+        pointer-events: none;
+      }
+      .touch-controls .touch-group {
+        pointer-events: auto;
+        gap: 12px;
+      }
+      .touch-controls:not(.visible) {
+        display: none;
+      }
+      .pad-btn {
+        width: 60px;
+        height: 54px;
+        font-size: 22px;
+        background: rgba(12, 23, 38, 0.62);
+        border: 2px solid rgba(255, 255, 255, 0.34);
+        backdrop-filter: blur(4px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      }
+      .pad-btn.jump, .pad-btn.boost {
+        width: 72px;
+        font-size: 15px;
+      }
+    }
+
+    .touch-controls.pvp-mode {
+      justify-content: space-between;
+    }
+
+    .p2-touch-group {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin: 0 auto;
+    }
+
+    .touch-controls.pvp-mode .p2-touch-group {
+      display: flex;
+    }
+
+    .pad-btn.orange-pad {
+      border-color: rgba(255, 107, 43, 0.65);
+      background: rgba(255, 107, 43, 0.28);
+    }
+
+    @media (max-width: 620px) {
+      .hud-bar { padding: 6px 8px; min-height: 48px; }
+      .icon-btn span.label { display: none; }
+      .team-score { min-width: 56px; padding: 5px 10px; font-size: 17px; }
+      .timer-box { min-width: 60px; padding: 5px 8px; font-size: 15px; }
+      .pad-btn { width: 52px; height: 48px; }
+      .pad-btn.jump, .pad-btn.boost { width: 62px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hud-bar">
+      <div class="hud-controls">
+        <button id="pauseBtn" class="icon-btn" title="إيقاف مؤقت">⏸ <span class="label">إيقاف</span></button>
+        <button id="restartBtn" class="icon-btn" title="إعادة المباراة">↻ <span class="label">إعادة</span></button>
+        <button id="stageHudBtn" class="stage-pill" title="اختيار المرحلة">🗺 <span id="stageHudLabel">1 / 100</span></button>
+        <span id="streakBadge" class="stage-pill" style="display:none; cursor:default; border-color:rgba(255,107,43,0.55); color:#ff922b;" title="سلسلة الانتصارات">🔥 <span id="streakVal">0</span></span>
+      </div>
+
+      <div class="scoreboard" aria-label="النتيجة والوقت">
+        <div class="team-score blue">
+          <span class="team-dot blue"></span>
+          <span id="scoreBlue">0</span>
+        </div>
+        <div id="timerDisplay" class="timer-box">2:00</div>
+        <div class="team-score orange">
+          <span id="scoreOrange">0</span>
+          <span class="team-dot orange"></span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="garageHudBtn" class="coins-pill" title="الكراج والعملات">🪙 <span id="coinsHudVal">0</span></button>
+        <button id="touchToggleBtn" class="icon-btn" title="إظهار/إخفاء أزرار اللمس">🎮 <span class="label">لمس</span></button>
+        <button id="micBtn" class="icon-btn" title="تشغيل/كتم المايك للتحدث مع رفيقك" style="display:none; border-color:rgba(105,219,124,0.55); color:#8ce99a;">🎤 <span class="label">مايك</span></button>
+        <button id="chatBtn" class="icon-btn" title="رسالة سريعة لرفيقك" style="display:none;">💬</button>
+        <button id="fullBtn" class="icon-btn" title="ملء الشاشة بالعرض">⛶ <span class="label">بالعرض</span></button>
+        <button id="muteBtn" class="icon-btn" title="كتم/تشغيل الصوت">🔊 <span class="label">صوت</span></button>
+      </div>
+    </header>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="boost-strip">
+        <div id="boostCardBlue" class="boost-card blue-boost">
+          <div class="boost-track"><div id="boostBlue" class="boost-fill blue"></div></div>
+        </div>
+        <div class="boost-card">
+          <div class="boost-track"><div id="boostOrange" class="boost-fill orange"></div></div>
+        </div>
+      </div>
+      <div id="hudStageTag" class="hud-stage-tag">المرحلة 1 • انطلاقة العشب</div>
+
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="quickChatBar" style="display:none; position:absolute; top:56px; left:50%; transform:translateX(-50%); z-index:26; background:rgba(8,17,29,0.92); border:1px solid rgba(255,255,255,0.22); border-radius:999px; padding:6px 10px; gap:6px; flex-wrap:nowrap;">
+        <button type="button" class="filter-chip qc-btn" data-msg="يلا نلعب! 🔥">يلا! 🔥</button>
+        <button type="button" class="filter-chip qc-btn" data-msg="جول حلو! ⚽">جول حلو! ⚽</button>
+        <button type="button" class="filter-chip qc-btn" data-msg="كفو عليك! 🤝">كفو! 🤝</button>
+        <button type="button" class="filter-chip qc-btn" data-msg="ههه قريبة! 😄">ههه! 😄</button>
+      </div>
+      <audio id="remoteAudio" autoplay playsinline style="display:none;"></audio>
+      <div id="rotateTip" class="rotate-tip">🔄 لفّ الموبايل بالعرض لملعب أكبر</div>
+      <div id="banner" class="banner hidden">
+        <div id="bannerText" class="banner-text">جوووول!</div>
+      </div>
+
+      <!-- Start Menu -->
+      <div id="menuOverlay" class="overlay">
+        <div class="card">
+          <div class="title-badge">⚽ ملعب العشب الأخضر</div>
+          <h1>سباق الجول</h1>
+          <p class="subtitle">سيارتين، طابة، وعشب طبيعي! سجّل أكبر عدد من الأهداف قبل انتهاء الوقت.</p>
+
+          <div class="seg-group" id="modeGroup">
+            <button type="button" class="seg-btn active" data-mode="bot">ضد الكمبيوتر</button>
+            <button type="button" class="seg-btn" data-mode="pvp">لاعبين (نفس الجهاز)</button>
+          </div>
+
+          <div class="seg-group three" id="diffGroup">
+            <button type="button" class="seg-btn" data-diff="easy">سهل</button>
+            <button type="button" class="seg-btn active" data-diff="medium">متوسط</button>
+            <button type="button" class="seg-btn" data-diff="hard">صعب</button>
+          </div>
+
+          <button id="startBtn" class="primary-btn">ابدأ المرحلة <span id="startStageNum">1</span></button>
+          <div class="btn-row">
+            <button id="openStagesBtn" class="secondary-btn" style="margin-top:8px">🗺 المراحل (100)</button>
+            <button id="openGarageBtn" class="secondary-btn" style="margin-top:8px; border-color: rgba(255,212,59,0.45); color:#ffe066;">🛒 الكراج والتيربو</button>
+          </div>
+          <button id="openRoomBtn" class="secondary-btn" style="border-color: rgba(116,192,252,0.65); color:#74c0fc; background: rgba(37,150,255,0.14);">🌐 روم أونلاين مع رفيقك (هاتفين)</button>
+          <div class="btn-row">
+            <button id="openSettingsBtn" class="secondary-btn" style="margin-top:8px;">⚙️ الإعدادات</button>
+            <button id="downloadGameBtn" class="secondary-btn" style="margin-top:8px; border-color: rgba(105,219,124,0.55); color:#8ce99a; background: rgba(47,158,68,0.14);">📥 حفظ اللعبة</button>
+          </div>
+
+          <div class="keys-hint">
+            <div class="key-box">
+              <strong class="b">السيارة الزرقاء</strong><br />
+              A / D حركة • W نطّة<br />
+              Space أو Shift تيربو
+            </div>
+            <div class="key-box">
+              <strong class="o">السيارة البرتقالية</strong><br />
+              ◀ / ▶ حركة • ▲ نطّة<br />
+              Enter تيربو (بوضع لاعبين)
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pauseOverlay" class="overlay hidden">
+        <div class="card">
+          <h1>المباراة متوقفة</h1>
+          <p class="subtitle">خذ استراحة قصيرة وارجع للعب وقت ما بدك.</p>
+          <button id="resumeBtn" class="primary-btn">متابعة اللعب</button>
+          <button id="backMenuBtn" class="secondary-btn">القائمة الرئيسية</button>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="endOverlay" class="overlay hidden">
+        <div class="card">
+          <div id="endBadge" class="title-badge">نهاية المباراة</div>
+          <h1 id="endTitle">فاز الفريق الأزرق!</h1>
+          <p id="endSubtitle" class="subtitle">النتيجة النهائية: 0 - 0</p>
+          <div id="endRewardChip" class="reward-chip">🪙 +0 عملة</div>
+          <button id="nextStageBtn" class="primary-btn">المرحلة التالية ⬅</button>
+          <div class="btn-row">
+            <button id="playAgainBtn" class="secondary-btn" style="margin-top:0">إعادة المرحلة</button>
+            <button id="endStagesBtn" class="secondary-btn" style="margin-top:0">قائمة المراحل</button>
+          </div>
+          <div class="btn-row">
+            <button id="endGarageBtn" class="secondary-btn" style="margin-top:0; border-color: rgba(255,212,59,0.45); color:#ffe066;">🛒 الكراج</button>
+            <button id="endMenuBtn" class="secondary-btn" style="margin-top:0">القائمة الرئيسية</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 100 Stages Picker Overlay -->
+      <div id="stagesOverlay" class="overlay hidden">
+        <div class="card stages-card">
+          <div class="stages-header">
+            <h2>🗺 اختر المرحلة (100 مرحلة)</h2>
+            <button id="closeStagesBtn" class="icon-btn" type="button">✕ إغلاق</button>
+          </div>
+          <div class="filter-row" id="stageFilterRow">
+            <button type="button" class="filter-chip active" data-filter="all">الكل (100)</button>
+            <button type="button" class="filter-chip" data-filter="grass">العشب</button>
+            <button type="button" class="filter-chip" data-filter="sunset">الغروب</button>
+            <button type="button" class="filter-chip" data-filter="night">الليل</button>
+            <button type="button" class="filter-chip" data-filter="snow">الثلج</button>
+            <button type="button" class="filter-chip" data-filter="desert">الصحراء</button>
+            <button type="button" class="filter-chip" data-filter="beach">الشاطئ</button>
+            <button type="button" class="filter-chip" data-filter="volcano">النار والبركان</button>
+            <button type="button" class="filter-chip" data-filter="forest">الغابة</button>
+            <button type="button" class="filter-chip" data-filter="space">الفضاء</button>
+            <button type="button" class="filter-chip" data-filter="sky">السماء</button>
+            <button type="button" class="filter-chip" data-filter="rain">المطر</button>
+          </div>
+          <div id="stagesGrid" class="stages-grid"></div>
+        </div>
+      </div>
+
+      <!-- Settings Overlay (Sound, Touch, Instagram, Reset) -->
+      <div id="settingsOverlay" class="overlay hidden">
+        <div class="card">
+          <div class="title-badge">⚙️ إعدادات اللعبة</div>
+          <h1 style="font-size:24px; margin-bottom:10px;">الإعدادات والحساب</h1>
+
+          <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); border-radius:14px; padding:12px; margin-bottom:10px; text-align:right;">
+            <div style="font-size:13px; font-weight:800; color:#f783ac; margin-bottom:6px;">📸 حساب المطوّر على إنستغرام</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input id="instaInput" type="text" placeholder="أدخل اسم المستخدم بدون @"
+                style="flex:1; border-radius:10px; border:1px solid rgba(255,255,255,0.22); background:rgba(0,0,0,0.3); color:#fff; padding:8px 10px; font-size:14px; direction:ltr; text-align:left;" />
+              <button id="saveInstaBtn" class="secondary-btn" type="button" style="width:auto; margin-top:0; padding:8px 12px;">حفظ</button>
+            </div>
+            <a id="instaOpenLink" href="https://instagram.com" target="_blank" rel="noopener noreferrer"
+              class="primary-btn" style="display:block; text-decoration:none; margin-top:8px; font-size:14px; padding:10px; background:linear-gradient(135deg,#f783ac,#f06595,#cc5de8); color:#fff;">
+              📸 فتح حساب إنستغرام
+            </a>
+          </div>
+
+          <div class="btn-row">
+            <button id="settingsSoundBtn" type="button" class="secondary-btn" style="margin-top:0">🔊 الصوت: شغّال</button>
+            <button id="settingsTouchBtn" type="button" class="secondary-btn" style="margin-top:0">🎮 أزرار اللمس</button>
+          </div>
+          <button id="closeSettingsBtn" type="button" class="secondary-btn" style="margin-top:10px;">إغلاق</button>
+        </div>
+      </div>
+
+      <!-- Direct P2P Online Room Overlay (2 phones, no server needed!) -->
+      <div id="roomOverlay" class="overlay hidden">
+        <div class="card">
+          <div class="title-badge">🌐 روم أونلاين (لاعبين)</div>
+          <h1 style="font-size:24px">العب مع رفيقك من هاتفين</h1>
+          <p id="roomStatus" class="subtitle">اختار <strong>عمل روم</strong> ليطلعلك كود، أو خلي رفيقك يحط الكود في <strong>الدخول إلى روم</strong>.</p>
+
+          <!-- Option 1: Create Room -->
+          <div style="background:rgba(37,150,255,0.12); border:1px solid rgba(116,192,252,0.35); border-radius:14px; padding:12px; margin-bottom:10px;">
+            <button id="createRoomBtn" class="primary-btn" type="button" style="margin-top:0">➕ عمل روم (إنشاء غرفة)</button>
+            <div id="roomCodeBox" style="display:none; margin-top:10px; font-size:26px; font-weight:900; color:#ffe066; letter-spacing:6px; direction:ltr; background:rgba(0,0,0,0.35); padding:8px 14px; border-radius:10px;"></div>
+            <button id="copyRoomCodeBtn" class="secondary-btn" type="button" style="display:none; margin-top:8px;">📋 نسخ رقم الروم</button>
+          </div>
+
+          <!-- Option 2: Join Room -->
+          <div style="background:rgba(255,107,43,0.12); border:1px solid rgba(255,169,77,0.35); border-radius:14px; padding:12px;">
+            <div style="font-size:14px; font-weight:800; margin-bottom:8px; color:#ffc078;">🚪 الدخول إلى روم</div>
+            <div style="display:flex; gap:8px;">
+              <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="أدخل الرمز (4 أرقام)"
+                style="flex:1; border-radius:10px; border:1px solid rgba(255,255,255,0.28); background:rgba(0,0,0,0.32); color:#fff; padding:10px; font-size:18px; text-align:center; font-weight:900; direction:ltr; letter-spacing:3px;" />
+              <button id="joinRoomBtn" class="primary-btn" type="button" style="width:auto; margin-top:0; padding:0 20px; font-size:15px;">دخول</button>
+            </div>
+          </div>
+
+          <button id="closeRoomBtn" class="secondary-btn" type="button" style="margin-top:12px;">إغلاق</button>
+        </div>
+      </div>
+
+      <!-- Garage & Turbo Upgrade Overlay -->
+      <div id="garageOverlay" class="overlay hidden">
+        <div class="card garage-card">
+          <div class="stages-header">
+            <h2>🛒 الكراج — سيارات وتيربو</h2>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span class="coins-pill" style="cursor:default">🪙 <span id="coinsGarageVal">0</span></span>
+              <button id="closeGarageBtn" class="icon-btn" type="button">✕ إغلاق</button>
+            </div>
+          </div>
+          <div class="garage-tabs">
+            <button id="tabCarsBtn" type="button" class="seg-btn active">🚗 تغيير السيارة</button>
+            <button id="tabTurboBtn" type="button" class="seg-btn">🔥 تطوير التيربو</button>
+          </div>
+          <div id="garageCarsPanel" class="garage-grid"></div>
+          <div id="garageTurboPanel" style="display:none; overflow-y:auto; max-height:54vh;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- On-screen Touch Controls: Left thumb (◀ ▶) and Right thumb (نط / تيربو) -->
+    <div id="touchControls" class="touch-controls">
+      <div class="touch-group p1-move-group">
+        <button class="pad-btn" data-player="1" data-control="left" aria-label="يسار أزرق">◀</button>
+        <button class="pad-btn" data-player="1" data-control="right" aria-label="يمين أزرق">▶</button>
+      </div>
+      <div class="touch-group p2-touch-group">
+        <button class="pad-btn orange-pad" data-player="2" data-control="left" aria-label="يسار برتقالي">◀</button>
+        <button class="pad-btn orange-pad" data-player="2" data-control="right" aria-label="يمين برتقالي">▶</button>
+        <button class="pad-btn orange-pad jump" data-player="2" data-control="jump" aria-label="نط برتقالي">نط</button>
+        <button class="pad-btn orange-pad boost" data-player="2" data-control="boost" aria-label="تيربو برتقالي">تيربو</button>
+      </div>
+      <div class="touch-group p1-act-group">
+        <button class="pad-btn boost" data-player="1" data-control="boost" aria-label="تيربو أزرق">تيربو</button>
+        <button class="pad-btn jump" data-player="1" data-control="jump" aria-label="نط أزرق">نط</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- DOM References ----------
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const stageWrap = document.getElementById('stageWrap');
+
+      const scoreBlueEl = document.getElementById('scoreBlue');
+      const scoreOrangeEl = document.getElementById('scoreOrange');
+      const timerDisplayEl = document.getElementById('timerDisplay');
+      const boostBlueEl = document.getElementById('boostBlue');
+      const boostOrangeEl = document.getElementById('boostOrange');
+
+      const bannerEl = document.getElementById('banner');
+      const bannerTextEl = document.getElementById('bannerText');
+
+      const menuOverlay = document.getElementById('menuOverlay');
+      const pauseOverlay = document.getElementById('pauseOverlay');
+      const endOverlay = document.getElementById('endOverlay');
+      const diffGroup = document.getElementById('diffGroup');
+
+      const endTitleEl = document.getElementById('endTitle');
+      const endSubtitleEl = document.getElementById('endSubtitle');
+
+      const startBtn = document.getElementById('startBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const resumeBtn = document.getElementById('resumeBtn');
+      const backMenuBtn = document.getElementById('backMenuBtn');
+      const playAgainBtn = document.getElementById('playAgainBtn');
+      const endMenuBtn = document.getElementById('endMenuBtn');
+      const nextStageBtn = document.getElementById('nextStageBtn');
+      const endStagesBtn = document.getElementById('endStagesBtn');
+      const openStagesBtn = document.getElementById('openStagesBtn');
+      const closeStagesBtn = document.getElementById('closeStagesBtn');
+      const stagesOverlay = document.getElementById('stagesOverlay');
+      const stagesGrid = document.getElementById('stagesGrid');
+      const stageHudBtn = document.getElementById('stageHudBtn');
+      const stageHudLabel = document.getElementById('stageHudLabel');
+      const streakBadge = document.getElementById('streakBadge');
+      const streakVal = document.getElementById('streakVal');
+      const hudStageTag = document.getElementById('hudStageTag');
+      const startStageNum = document.getElementById('startStageNum');
+      const coinsHudVal = document.getElementById('coinsHudVal');
+      const coinsGarageVal = document.getElementById('coinsGarageVal');
+      const garageHudBtn = document.getElementById('garageHudBtn');
+      const openGarageBtn = document.getElementById('openGarageBtn');
+      const endGarageBtn = document.getElementById('endGarageBtn');
+      const closeGarageBtn = document.getElementById('closeGarageBtn');
+      const garageOverlay = document.getElementById('garageOverlay');
+      const tabCarsBtn = document.getElementById('tabCarsBtn');
+      const tabTurboBtn = document.getElementById('tabTurboBtn');
+      const garageCarsPanel = document.getElementById('garageCarsPanel');
+      const garageTurboPanel = document.getElementById('garageTurboPanel');
+      const endRewardChip = document.getElementById('endRewardChip');
+      const boostCardBlue = document.getElementById('boostCardBlue');
+      const muteBtn = document.getElementById('muteBtn');
+      const touchToggleBtn = document.getElementById('touchToggleBtn');
+      const touchControls = document.getElementById('touchControls');
+      const fullBtn = document.getElementById('fullBtn');
+      const openRoomBtn = document.getElementById('openRoomBtn');
+      const roomOverlay = document.getElementById('roomOverlay');
+      const closeRoomBtn = document.getElementById('closeRoomBtn');
+      const createRoomBtn = document.getElementById('createRoomBtn');
+      const joinRoomBtn = document.getElementById('joinRoomBtn');
+      const joinCodeInput = document.getElementById('joinCodeInput');
+      const roomStatus = document.getElementById('roomStatus');
+      const roomCodeBox = document.getElementById('roomCodeBox');
+      const copyRoomCodeBtn = document.getElementById('copyRoomCodeBtn');
+      const micBtn = document.getElementById('micBtn');
+      const chatBtn = document.getElementById('chatBtn');
+      const quickChatBar = document.getElementById('quickChatBar');
+      const remoteAudio = document.getElementById('remoteAudio');
+
+      // ---------- Sound Engine (Web Audio API) ----------
+      let audioCtx = null;
+      let muted = false;
+      let boostSoundTimer = 0;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playKick(intensity) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const vol = Math.min(0.45, Math.max(0.08, intensity * 0.35));
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(140 + intensity * 70, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      function playPostClang() {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.22);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+
+      function playJump() {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(390, now + 0.12);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function playBoostPuff() {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const bufferSize = Math.floor(audioCtx.sampleRate * 0.06);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * 0.35;
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(420, now);
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      }
+
+      function playCountdown(isGo) {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isGo ? 880 : 440, now);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (isGo ? 0.36 : 0.18));
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + (isGo ? 0.38 : 0.2));
+      }
+
+      function playGoalHorn() {
+        if (muted || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        [220, 277.18, 329.63].forEach((freq) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(freq, now);
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(950, now);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.setValueAtTime(0.09, now + 0.55);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 1.08);
+        });
+      }
+
+      // ---------- Virtual World Constants ----------
+      // Fixed logical coordinates scaled cleanly to any screen size.
+      const W = 2040;
+      const H = 920;
+      const GROUND_Y = 810;
+      const GOAL_W = 128;
+      const GOAL_H = 240;
+      const GOAL_TOP = GROUND_Y - GOAL_H;
+      const LEFT_GOAL_X = GOAL_W; // Field play starts here
+      const RIGHT_GOAL_X = W - GOAL_W; // Field play ends here
+      const GRAVITY = 1350;
+      const MATCH_DURATION = 90; // base match time; overridden per stage
+
+      // ---------- 100 Unique Stages Generator ----------
+      const THEMES = [
+        {
+          id: 'grass', label: 'العشب', emoji: '🌿',
+          skyTop: '#1f6fb2', skyMid: '#59a5d8', skyBot: '#d9f2e6',
+          grassA: '#2f9e44', grassB: '#37b24d', turfEdge: '#258036', soil: '#5c3d2e',
+          lip: '#69db7c', roof: '#20364f', tierA: '#1b2e43', tierB: '#233b54',
+          sunColor: 'rgba(255, 248, 200, 0.95)', weather: 'clouds',
+          ads: ['#1b6fe8', '#ff6b2b', '#2f9e44', '#f59f00'],
+          bladeColors: ['#69db7c', '#40c057', '#2b8a3e']
+        },
+        {
+          id: 'sunset', label: 'الغروب', emoji: '🌅',
+          skyTop: '#3c1f5c', skyMid: '#c84b5c', skyBot: '#ffbe6b',
+          grassA: '#2d7a46', grassB: '#3a8c50', turfEdge: '#236338', soil: '#4d2c28',
+          lip: '#8ce99a', roof: '#2b1b38', tierA: '#3d2247', tierB: '#4f2c59',
+          sunColor: 'rgba(255, 210, 120, 0.98)', weather: 'clouds',
+          ads: ['#ff6b6b', '#ffd43b', '#845ef7', '#ff922b'],
+          bladeColors: ['#a9e34b', '#69db7c', '#2f9e44']
+        },
+        {
+          id: 'night', label: 'الليل', emoji: '🌙',
+          skyTop: '#070f26', skyMid: '#12224d', skyBot: '#1d356e',
+          grassA: '#1e6e3e', grassB: '#25824a', turfEdge: '#175430', soil: '#2a2220',
+          lip: '#51cf66', roof: '#0e1729', tierA: '#142038', tierB: '#1c2b4a',
+          sunColor: 'rgba(220, 238, 255, 0.95)', weather: 'stars',
+          ads: ['#3bc9db', '#f76707', '#9775fa', '#ffd43b'],
+          bladeColors: ['#63e6be', '#40c057', '#2b8a3e']
+        },
+        {
+          id: 'snow', label: 'الثلج', emoji: '❄️',
+          skyTop: '#2c5364', skyMid: '#7fa8bf', skyBot: '#e8f4f8',
+          grassA: '#d9edf7', grassB: '#eaf6fc', turfEdge: '#b8dceb', soil: '#526575',
+          lip: '#ffffff', roof: '#294354', tierA: '#315166', tierB: '#3d637d',
+          sunColor: 'rgba(255, 255, 255, 0.9)', weather: 'snow',
+          ads: ['#339af0', '#e8f7ff', '#ff6b6b', '#22b8cf'],
+          bladeColors: ['#ffffff', '#d0ebff', '#a5d8ff']
+        },
+        {
+          id: 'desert', label: 'الصحراء', emoji: '🏜️',
+          skyTop: '#2c77b8', skyMid: '#e3a65d', skyBot: '#fae1b3',
+          grassA: '#d9a455', grassB: '#e6b86a', turfEdge: '#c48d41', soil: '#7a4b26',
+          lip: '#ffe0a3', roof: '#5e3d28', tierA: '#704930', tierB: '#855839',
+          sunColor: 'rgba(255, 238, 165, 0.98)', weather: 'sand',
+          ads: ['#f08c00', '#e8590c', '#ffd43b', '#2f9e44'],
+          bladeColors: ['#ffd43b', '#fab005', '#c48d41']
+        },
+        {
+          id: 'beach', label: 'الشاطئ', emoji: '🏖️',
+          skyTop: '#0ca6e9', skyMid: '#4fd1ff', skyBot: '#d3f9ff',
+          grassA: '#e9c46a', grassB: '#f4d58d', turfEdge: '#22b8cf', soil: '#8c6d3f',
+          lip: '#fff3bf', roof: '#0b7285', tierA: '#0c8599', tierB: '#1098ad',
+          sunColor: 'rgba(255, 245, 150, 0.98)', weather: 'clouds',
+          ads: ['#15aabf', '#ff922b', '#ffd43b', '#ff6b6b'],
+          bladeColors: ['#ffe066', '#ffd43b', '#fab005']
+        },
+        {
+          id: 'volcano', label: 'النار والبركان', emoji: '🔥',
+          skyTop: '#1a0a0d', skyMid: '#5c1414', skyBot: '#c93c1e',
+          grassA: '#3d3030', grassB: '#4f3a3a', turfEdge: '#2e2222', soil: '#1f1212',
+          lip: '#ff6b2b', roof: '#210f11', tierA: '#331517', tierB: '#451c1f',
+          sunColor: 'rgba(255, 120, 40, 0.95)', weather: 'sparks',
+          ads: ['#ff5722', '#ff9800', '#d32f2f', '#ffc107'],
+          bladeColors: ['#ff922b', '#ff6b2b', '#fa5252']
+        },
+        {
+          id: 'forest', label: 'الغابة', emoji: '🌲',
+          skyTop: '#0f2b22', skyMid: '#1f5e45', skyBot: '#6dc48c',
+          grassA: '#1e6b35', grassB: '#288544', turfEdge: '#154f27', soil: '#3d291a',
+          lip: '#8ce99a', roof: '#112e21', tierA: '#163d2c', tierB: '#1c4d37',
+          sunColor: 'rgba(235, 255, 190, 0.9)', weather: 'fireflies',
+          ads: ['#51cf66', '#ffd43b', '#20c997', '#94d82d'],
+          bladeColors: ['#94d82d', '#51cf66', '#2f9e44']
+        },
+        {
+          id: 'space', label: 'الفضاء', emoji: '🚀',
+          skyTop: '#030612', skyMid: '#0e1538', skyBot: '#291f5c',
+          grassA: '#3c3f58', grassB: '#4c5070', turfEdge: '#2d3045', soil: '#1a1b26',
+          lip: '#9775fa', roof: '#121324', tierA: '#191b33', tierB: '#222545',
+          sunColor: 'rgba(180, 165, 255, 0.9)', weather: 'stars',
+          ads: ['#7950f2', '#22b8cf', '#ff6b6b', '#fcc419'],
+          bladeColors: ['#b197fc', '#74c0fc', '#63e6be']
+        },
+        {
+          id: 'rain', label: 'المطر', emoji: '🌧️',
+          skyTop: '#162536', skyMid: '#2c465e', skyBot: '#607d8b',
+          grassA: '#1f7a38', grassB: '#268a42', turfEdge: '#185e2b', soil: '#2f2724',
+          lip: '#74c0fc', roof: '#182430', tierA: '#1f2e3d', tierB: '#27384a',
+          sunColor: 'rgba(180, 210, 235, 0.35)', weather: 'rain',
+          ads: ['#339af0', '#22b8cf', '#495057', '#74c0fc'],
+          bladeColors: ['#63e6be', '#40c057', '#2b8a3e']
+        },
+        {
+          id: 'sky', label: 'السماء', emoji: '☁️',
+          skyTop: '#228be6', skyMid: '#74c0fc', skyBot: '#ffffff',
+          grassA: '#63b3ed', grassB: '#90cdf4', turfEdge: '#4dabf7', soil: '#339af0',
+          lip: '#ffffff', roof: '#1c7ed6', tierA: '#339af0', tierB: '#4dabf7',
+          sunColor: 'rgba(255, 250, 210, 0.98)', weather: 'clouds',
+          ads: ['#ffffff', '#ffd43b', '#4dabf7', '#ff8787'],
+          bladeColors: ['#ffffff', '#e7f5ff', '#d0ebff']
+        }
+      ];
+
+      const ADJECTIVES = [
+        'الهادئ', 'السريع', 'الملكي', 'العاصف', 'الذهبي',
+        'الخارق', 'المشتعل', 'المتوازن', 'الصعب', 'الأسطوري'
+      ];
+
+      function seededRand(seed) {
+        let x = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+        return x - Math.floor(x);
+      }
+
+      function buildObstaclesForStage(num) {
+        const obs = [];
+        const pattern = num % 8;
+        if (num === 1 || pattern === 1) {
+          // Pure classic open pitch
+          return obs;
+        }
+        if (pattern === 2) {
+          // Center floating bumper
+          obs.push({ type: 'circle', x: W / 2, y: GROUND_Y - 250, r: 28, move: num > 25 ? { axis: 'y', amp: 70, spd: 1.4 } : null });
+        } else if (pattern === 3) {
+          // Twin side bounce bumpers
+          obs.push({ type: 'circle', x: W * 0.33, y: GROUND_Y - 230, r: 26, move: null });
+          obs.push({ type: 'circle', x: W * 0.67, y: GROUND_Y - 230, r: 26, move: null });
+        } else if (pattern === 4) {
+          // Center low ramp / block
+          obs.push({ type: 'rect', x: W / 2 - 58, y: GROUND_Y - 46, w: 116, h: 46, move: null });
+        } else if (pattern === 5) {
+          // Overhead cross shield
+          obs.push({ type: 'rect', x: W / 2 - 90, y: GROUND_Y - 330, w: 180, h: 24, move: num > 30 ? { axis: 'x', amp: 140, spd: 1.2 } : null });
+        } else if (pattern === 6) {
+          // Three sky bumpers triangle
+          obs.push({ type: 'circle', x: W / 2, y: GROUND_Y - 340, r: 24, move: null });
+          obs.push({ type: 'circle', x: W * 0.38, y: GROUND_Y - 220, r: 22, move: null });
+          obs.push({ type: 'circle', x: W * 0.62, y: GROUND_Y - 220, r: 22, move: null });
+        } else if (pattern === 7) {
+          // Two midfield spring pads
+          obs.push({ type: 'pad', x: W * 0.36 - 48, y: GROUND_Y - 14, w: 96, h: 14, power: -760 });
+          obs.push({ type: 'pad', x: W * 0.64 - 48, y: GROUND_Y - 14, w: 96, h: 14, power: -760 });
+        } else {
+          // Moving center gate + corner bumper combo
+          obs.push({ type: 'rect', x: W / 2 - 22, y: GROUND_Y - 260, w: 44, h: 110, move: { axis: 'y', amp: 80, spd: 1.5 + (num / 100) } });
+          obs.push({ type: 'circle', x: W * 0.3, y: GROUND_Y - 170, r: 20, move: null });
+          obs.push({ type: 'circle', x: W * 0.7, y: GROUND_Y - 170, r: 20, move: null });
+        }
+        return obs;
+      }
+
+      const STAGES = [];
+      for (let i = 1; i <= 100; i++) {
+        const theme = THEMES[(i - 1) % THEMES.length];
+        const tier = Math.floor((i - 1) / 10); // 0..9
+        const r1 = seededRand(i);
+        const r2 = seededRand(i + 50);
+
+        // Physics tweaks to make every stage genuinely feel distinct
+        let gravityScale = 1.0;
+        if (theme.id === 'space') gravityScale = 0.56 + r1 * 0.14;
+        else if (theme.id === 'sky') gravityScale = 0.72 + r1 * 0.14;
+        else if (i % 9 === 0) gravityScale = 1.2;
+
+        let ballR = 28;
+        if (i % 11 === 0) ballR = 38; // Giant ball
+        else if (i % 13 === 0) ballR = 21; // Mini fast ball
+
+        let ballBounce = theme.id === 'volcano' || i % 7 === 0 ? 0.89 : 0.76;
+        let friction = theme.id === 'snow' ? 0.28 : (theme.id === 'desert' ? 0.04 : 0.06);
+        let goalH = 185 + Math.round(r2 * 55); // 185..240
+        let duration = 60 + (tier >= 5 ? 30 : 0);
+        let diff = i <= 15 ? 'easy' : (i <= 45 ? 'medium' : 'hard');
+        const rivalPalettes = [
+          { name: 'برتقالي مبتدئ', main: '#f76707', light: '#ff922b', dark: '#b84200', glass: '#ffe8cc', stripe: '#ffffff', neon: null },
+          { name: 'أخضر سريع', main: '#2b8a3e', light: '#40c057', dark: '#185726', glass: '#d3f9d8', stripe: '#ffe066', neon: null },
+          { name: 'أحمر شرس', main: '#c92a2a', light: '#fa5252', dark: '#7a1616', glass: '#ffe3e3', stripe: '#ffffff', neon: null },
+          { name: 'بنفسجي غامض', main: '#5f3dc4', light: '#845ef7', dark: '#3b247d', glass: '#e5dbff', stripe: '#ffd43b', neon: '#b197fc' },
+          { name: 'نيون وردي', main: '#1f0b2e', light: '#3b1557', dark: '#100517', glass: '#ffd6f6', stripe: '#ff2ef5', neon: '#ff2ef5' },
+          { name: 'نيون سماوي', main: '#0b192c', light: '#143252', dark: '#060d17', glass: '#c5f6fa', stripe: '#00f5ff', neon: '#00f5ff' },
+          { name: 'البركان المشتعل', main: '#2e0d08', light: '#5c1a10', dark: '#170604', glass: '#ffd8a8', stripe: '#ff6b2b', neon: '#ff5500' },
+          { name: 'نيون أخضر ليزري', main: '#0d2614', light: '#1b4a28', dark: '#07140b', glass: '#d3f9d8', stripe: '#5cff2e', neon: '#5cff2e' },
+          { name: 'الفارس الفضي', main: '#343a40', light: '#6c757d', dark: '#1c2024', glass: '#e9ecef', stripe: '#74c0fc', neon: '#74c0fc' },
+          { name: 'الزعيم الذهبي', main: '#2b1c03', light: '#593b08', dark: '#170f02', glass: '#fff3bf', stripe: '#ffe033', neon: '#ffe033' }
+        ];
+        const rival = rivalPalettes[(Math.floor((i - 1) / 3) + tier) % rivalPalettes.length];
+        const rivalPower = 0.88 + (i / 100) * 0.44; // Smoothly scales from 0.88x -> 1.32x harder!
+
+        const twistParts = [];
+        if (ballR > 32) twistParts.push('طابة كبيرة');
+        else if (ballR < 24) twistParts.push('طابة سريعة');
+        if (gravityScale < 0.78) twistParts.push('جاذبية خفيفة');
+        else if (gravityScale > 1.12) twistParts.push('جاذبية قوية');
+        if (theme.id === 'snow') twistParts.push('أرض زلقة');
+        if (ballBounce > 0.85) twistParts.push('ارتداد عالي');
+        if (i % 8 === 7) twistParts.push('منصات قفز');
+        else if (i % 8 !== 1 && i !== 1) twistParts.push('حواجز ملعب');
+
+        const title = i === 100
+          ? 'نهائي الأساطير'
+          : i === 7
+            ? 'نيران البركان 🔥'
+            : theme.id === 'rain' && i === 10
+              ? 'العاصفة الممطرة 🌧️'
+              : `${theme.label} ${ADJECTIVES[tier]}`;
+
+        STAGES.push({
+          num: i,
+          title,
+          theme,
+          gravityScale,
+          ballR,
+          ballBounce,
+          friction,
+          goalH,
+          duration,
+          botDiff: diff,
+          rival,
+          rivalPower,
+          twist: twistParts.slice(0, 2).join(' • ') || 'ملعب كلاسيكي',
+          obstacles: buildObstaclesForStage(i)
+        });
+      }
+
+      let currentStageNum = 1;
+      let activeStage = STAGES[0];
+      let activeObstacles = [];
+      let completedStages = {};
+      try {
+        const saved = localStorage.getItem('carSoccer_progress_v1');
+        if (saved) completedStages = JSON.parse(saved) || {};
+      } catch (e) {}
+
+      // ---------- Coins, Cars Shop & Turbo Upgrades ----------
+      const CAR_CATALOG = [
+        {
+          id: 'classic', name: 'كلاسيك زرقاء', price: 0,
+          bodyMain: '#1c7ed6', bodyLight: '#4dabf7', bodyDark: '#144c8a', glass: '#d0ebff', stripe: '#ffd43b',
+          speedMul: 1.0, jumpMul: 1.0, kickMul: 1.0, desc: 'متوازنة للمبتدئين'
+        },
+        {
+          id: 'bolt', name: 'برق رياضي', price: 150,
+          bodyMain: '#0ca678', bodyLight: '#38d9a9', bodyDark: '#087f5b', glass: '#c3fae8', stripe: '#ffe066',
+          speedMul: 1.08, jumpMul: 1.04, kickMul: 1.05, desc: 'سرعة وتسارع أعلى'
+        },
+        {
+          id: 'tank', name: 'دبابة العشب', price: 320,
+          bodyMain: '#5c7cfa', bodyLight: '#91a7ff', bodyDark: '#364fc7', glass: '#edf2ff', stripe: '#ffffff',
+          speedMul: 1.04, jumpMul: 1.02, kickMul: 1.18, desc: 'ضربات طابة أقوى'
+        },
+        {
+          id: 'falcon', name: 'الصقر الذهبي', price: 550,
+          bodyMain: '#f08c00', bodyLight: '#ffd43b', bodyDark: '#b36200', glass: '#fff9db', stripe: '#18222f',
+          speedMul: 1.12, jumpMul: 1.12, kickMul: 1.12, desc: 'قفز عالي ورشاقة'
+        },
+        {
+          id: 'cyber', name: 'شبح النيون', price: 850,
+          bodyMain: '#1f2338', bodyLight: '#3b4269', bodyDark: '#111424', glass: '#66d9e8', stripe: '#22b8cf',
+          speedMul: 1.16, jumpMul: 1.14, kickMul: 1.16, desc: 'تصميم نيون خارق'
+        },
+        {
+          id: 'inferno', name: 'الأسطورة النارية', price: 1300,
+          bodyMain: '#c92a2a', bodyLight: '#ff6b6b', bodyDark: '#7a1616', glass: '#ffe3e3', stripe: '#ffd43b',
+          speedMul: 1.22, jumpMul: 1.18, kickMul: 1.22, desc: 'أقوى سيارة نارية'
+        },
+        {
+          id: 'neon_cyan', name: 'نيون سماوي ⚡', price: 120,
+          bodyMain: '#0b192c', bodyLight: '#132d46', bodyDark: '#060f1a', glass: '#99f6ff', stripe: '#00f5ff',
+          neon: '#00f5ff', speedMul: 1.12, jumpMul: 1.1, kickMul: 1.1, desc: 'إضاءة نيون سماوية ساطعة'
+        },
+        {
+          id: 'neon_pink', name: 'نيون وردي 💥', price: 220,
+          bodyMain: '#1f0b2e', bodyLight: '#36144f', bodyDark: '#12061c', glass: '#ffd6f6', stripe: '#ff2ef5',
+          neon: '#ff2ef5', speedMul: 1.16, jumpMul: 1.14, kickMul: 1.15, desc: 'إضاءة نيون وردية فاقعة'
+        },
+        {
+          id: 'neon_lime', name: 'نيون ليزري 🟢', price: 360,
+          bodyMain: '#0d2614', bodyLight: '#184223', bodyDark: '#08170c', glass: '#d8ffd6', stripe: '#5cff2e',
+          neon: '#5cff2e', speedMul: 1.2, jumpMul: 1.16, kickMul: 1.2, desc: 'إضاءة نيون خضراء مضيئة'
+        },
+        {
+          id: 'neon_gold', name: 'نيون ذهبي ملكي 👑', price: 520,
+          bodyMain: '#261a05', bodyLight: '#473009', bodyDark: '#171003', glass: '#fff3bf', stripe: '#ffe033',
+          neon: '#ffe033', speedMul: 1.26, jumpMul: 1.22, kickMul: 1.26, desc: 'أقوى سيارة نيون مضيئة'
+        }
+      ];
+
+      const TURBO_UPGRADES = [
+        { key: 'cap', name: 'تكبير سعة التيربو', desc: 'يزيد حجم خزان التيربو وشريطه بالأعلى', costs: [80, 160, 280, 460, 720] },
+        { key: 'power', name: 'قوة دفع التيربو', desc: 'تسارع ولهب أقوى عند الضغط على التيربو', costs: [90, 180, 320, 520, 800] },
+        { key: 'regen', name: 'سرعة إعادة الشحن', desc: 'يمتلئ التيربو بسرعة أكبر أثناء اللعب', costs: [75, 150, 260, 420, 660] }
+      ];
+
+      let wallet = {
+        coins: 100,
+        ownedCars: ['classic'],
+        equippedCar: 'classic',
+        turbo: { cap: 0, power: 0, regen: 0 } // 0..5 each
+      };
+      let matchCoinsEarned = 0;
+
+      try {
+        const savedW = localStorage.getItem('carSoccer_wallet_v1');
+        if (savedW) {
+          const parsed = JSON.parse(savedW);
+          if (parsed && typeof parsed === 'object') {
+            wallet = {
+              coins: Number.isFinite(parsed.coins) ? parsed.coins : 100,
+              ownedCars: Array.isArray(parsed.ownedCars) && parsed.ownedCars.length ? parsed.ownedCars : ['classic'],
+              equippedCar: parsed.equippedCar || 'classic',
+              turbo: Object.assign({ cap: 0, power: 0, regen: 0 }, parsed.turbo || {})
+            };
+          }
+        }
+      } catch (e) {}
+
+      function getEquippedCar() {
+        return CAR_CATALOG.find((c) => c.id === wallet.equippedCar) || CAR_CATALOG[0];
+      }
+
+      function getPlayerMaxBoost() {
+        return 100 + wallet.turbo.cap * 36; // 100 .. 280
+      }
+
+      function getPlayerBoostPowerMul() {
+        return 1 + wallet.turbo.power * 0.14;
+      }
+
+      function getPlayerBoostRegenMul() {
+        return 1 + wallet.turbo.regen * 0.22;
+      }
+
+      function saveProgress() {
+        try {
+          localStorage.setItem('carSoccer_progress_v1', JSON.stringify(completedStages));
+          localStorage.setItem('carSoccer_wallet_v1', JSON.stringify(wallet));
+        } catch (e) {}
+      }
+
+      function updateCoinsUI() {
+        coinsHudVal.textContent = String(Math.floor(wallet.coins));
+        coinsGarageVal.textContent = String(Math.floor(wallet.coins));
+        // Physically widen player's blue boost bar as turbo capacity grows!
+        const extraPx = wallet.turbo.cap * 18;
+        boostCardBlue.style.width = `min(${170 + extraPx}px, 46vw)`;
+      }
+
+      function getActiveGoalTop() {
+        return GROUND_Y - activeStage.goalH;
+      }
+
+      function applyStage(num) {
+        currentStageNum = Math.max(1, Math.min(100, num));
+        activeStage = STAGES[currentStageNum - 1];
+        difficulty = activeStage.botDiff;
+        activeObstacles = activeStage.obstacles.map((o) => ({
+          ...o,
+          baseX: o.x,
+          baseY: o.y
+        }));
+        timeRemaining = activeStage.duration;
+        stageHudLabel.textContent = `${currentStageNum} / 100`;
+        hudStageTag.textContent = `المرحلة ${currentStageNum}: ${activeStage.title} • الخصم: ${activeStage.rival.name}`;
+        startStageNum.textContent = String(currentStageNum);
+        document.querySelectorAll('#diffGroup .seg-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.diff === difficulty);
+        });
+      }
+
+      // ---------- State ----------
+      let gameMode = 'bot'; // 'bot' | 'pvp'
+      let difficulty = 'medium'; // 'easy' | 'medium' | 'hard'
+      let state = 'menu'; // 'menu' | 'countdown' | 'playing' | 'goal' | 'paused' | 'ended'
+      let prePauseState = 'playing';
+
+      let scoreBlue = 0;
+      let scoreOrange = 0;
+      let timeRemaining = MATCH_DURATION;
+      let overtime = false;
+      let countdownTimer = 0;
+      let lastCountdownInt = 4;
+      let goalTimer = 0;
+      let lastScorer = 'blue';
+      let screenShake = 0;
+      let netRippleLeft = 0;
+      let netRippleRight = 0;
+      let worldTime = 0;
+
+      // View transform computed on resize
+      let scale = 1;
+      let offsetX = 0;
+      let offsetY = 0;
+      let viewW = 1280;
+      let viewH = 680;
+
+      // Decorative grass blades & clouds
+      const grassBlades = [];
+      for (let i = 0; i < 340; i++) {
+        grassBlades.push({
+          x: Math.random() * W,
+          h: 6 + Math.random() * 12,
+          lean: (Math.random() - 0.5) * 6,
+          phase: Math.random() * Math.PI * 2,
+          shade: Math.random()
+        });
+      }
+
+      const clouds = [
+        { x: 160, y: 100, s: 1.1, spd: 8 },
+        { x: 540, y: 74, s: 0.9, spd: 6 },
+        { x: 920, y: 116, s: 1.2, spd: 7.5 },
+        { x: 1320, y: 82, s: 0.88, spd: 6.5 },
+        { x: 1600, y: 108, s: 1.0, spd: 5.5 }
+      ];
+
+      // Crowd dots
+      const crowd = [];
+      for (let i = 0; i < 190; i++) {
+        crowd.push({
+          x: 60 + Math.random() * (W - 120),
+          y: 555 + Math.random() * 185,
+          color: ['#2596ff', '#ff6b2b', '#ffd43b', '#e2e8f0', '#40c057'][Math.floor(Math.random() * 5)],
+          size: 4 + Math.random() * 3.5,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      let particles = [];
+      let ballTrail = [];
+      let powerUps = [];
+      let powerUpTimer = 6.5;
+      let floatTexts = [];
+      let shockwaves = [];
+      let hitStopTimer = 0;
+      let winStreak = 0;
+
+      // ---------- Online Room (WebRTC PeerJS) State ----------
+      let netRole = null; // null | 'host' | 'guest'
+      let netPeer = null;
+      let netConn = null;
+      let netCode = '';
+      let netSendTimer = 0;
+      const remoteInput = { left: false, right: false, jump: false, boost: false };
+      let localVoiceStream = null;
+      let activeMediaCall = null;
+      let micEnabled = false;
+      let remotePeerId = '';
+
+      function setOnlineControlsVisible(vis) {
+        micBtn.style.display = vis ? 'inline-flex' : 'none';
+        chatBtn.style.display = vis ? 'inline-flex' : 'none';
+        if (!vis) quickChatBar.style.display = 'none';
+      }
+
+      function stopVoice() {
+        micEnabled = false;
+        if (activeMediaCall) { try { activeMediaCall.close(); } catch (e) {} activeMediaCall = null; }
+        if (localVoiceStream) {
+          try { localVoiceStream.getTracks().forEach((tr) => tr.stop()); } catch (e) {}
+          localVoiceStream = null;
+        }
+        micBtn.innerHTML = '🎤 <span class="label">مايك</span>';
+        micBtn.style.color = '#8ce99a';
+        micBtn.style.borderColor = 'rgba(105,219,124,0.55)';
+      }
+
+      function attachIncomingCall(peer) {
+        peer.on('call', (call) => {
+          activeMediaCall = call;
+          call.answer(localVoiceStream || undefined);
+          call.on('stream', (stream) => {
+            remoteAudio.srcObject = stream;
+            remoteAudio.play().catch(() => {});
+          });
+        });
+      }
+
+      async function toggleMic() {
+        ensureAudio();
+        if (!netPeer || !netConn || !netConn.open) {
+          spawnFloatText(W / 2, H / 2 - 40, 'ادخل روم أونلاين أولاً للمحادثة!', '#ffd43b');
+          return;
+        }
+        if (micEnabled) {
+          if (localVoiceStream) {
+            localVoiceStream.getAudioTracks().forEach((tr) => { tr.enabled = false; });
+          }
+          micEnabled = false;
+          micBtn.innerHTML = '🔇 <span class="label">مكتوم</span>';
+          micBtn.style.color = '#ff8787';
+          micBtn.style.borderColor = 'rgba(255,107,107,0.55)';
+          spawnFloatText(W / 2, GROUND_Y - 260, 'تم كتم المايك 🔇', '#ff8787');
+          return;
+        }
+        try {
+          if (!localVoiceStream) {
+            localVoiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          } else {
+            localVoiceStream.getAudioTracks().forEach((tr) => { tr.enabled = true; });
+          }
+          micEnabled = true;
+          micBtn.innerHTML = '🎙 <span class="label">متصل</span>';
+          micBtn.style.color = '#ffe066';
+          micBtn.style.borderColor = 'rgba(255,212,59,0.75)';
+          if (remotePeerId) {
+            activeMediaCall = netPeer.call(remotePeerId, localVoiceStream);
+            activeMediaCall.on('stream', (stream) => {
+              remoteAudio.srcObject = stream;
+              remoteAudio.play().catch(() => {});
+            });
+          }
+          spawnFloatText(W / 2, GROUND_Y - 260, 'المايك شغال 🎙️ احكي مع رفيقك!', '#69db7c');
+        } catch (e) {
+          spawnFloatText(W / 2, GROUND_Y - 260, 'اسمح بصلاحية المايك من المتصفح', '#ff922b');
+        }
+      }
+
+      let peerLoadingPromise = null;
+      function loadPeerJS() {
+        if (typeof window.Peer === 'function') return Promise.resolve(true);
+        if (peerLoadingPromise) return peerLoadingPromise;
+        peerLoadingPromise = new Promise((resolve) => {
+          const sc = document.createElement('script');
+          sc.src = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
+          sc.async = true;
+          const timer = setTimeout(() => resolve(false), 6000);
+          sc.onload = () => { clearTimeout(timer); resolve(typeof window.Peer === 'function'); };
+          sc.onerror = () => { clearTimeout(timer); resolve(false); };
+          document.head.appendChild(sc);
+        });
+        return peerLoadingPromise;
+      }
+
+      function destroyNet() {
+        stopVoice();
+        setOnlineControlsVisible(false);
+        remotePeerId = '';
+        netRole = null;
+        netCode = '';
+        if (netConn) { try { netConn.close(); } catch (e) {} netConn = null; }
+        if (netPeer) { try { netPeer.destroy(); } catch (e) {} netPeer = null; }
+      }
+
+      function sendNetSnapshot() {
+        if (netRole !== 'host' || !netConn || !netConn.open) return;
+        try {
+          netConn.send({
+            t: 'state',
+            bx: Math.round(ball.x), by: Math.round(ball.y), bvx: Math.round(ball.vx), bvy: Math.round(ball.vy), ba: Number(ball.angle.toFixed(2)),
+            c1x: Math.round(carBlue.x), c1y: Math.round(carBlue.y), c1vx: Math.round(carBlue.vx), c1vy: Math.round(carBlue.vy), c1f: carBlue.facing, c1a: Number(carBlue.angle.toFixed(2)), c1b: Math.round(carBlue.boost), c1bo: carBlue.boosting ? 1 : 0,
+            c2x: Math.round(carOrange.x), c2y: Math.round(carOrange.y), c2vx: Math.round(carOrange.vx), c2vy: Math.round(carOrange.vy), c2f: carOrange.facing, c2a: Number(carOrange.angle.toFixed(2)), c2b: Math.round(carOrange.boost), c2bo: carOrange.boosting ? 1 : 0,
+            s1: scoreBlue, s2: scoreOrange, tm: Number(timeRemaining.toFixed(1)), ot: overtime ? 1 : 0, st: state, stg: currentStageNum
+          });
+        } catch (e) {}
+      }
+
+      function applyNetSnapshot(d) {
+        if (!d || d.t !== 'state') return;
+        if (d.stg && d.stg !== currentStageNum) applyStage(d.stg);
+        ball.x = d.bx; ball.y = d.by; ball.vx = d.bvx; ball.vy = d.bvy; ball.angle = d.ba;
+        carBlue.x = d.c1x; carBlue.y = d.c1y; carBlue.vx = d.c1vx; carBlue.vy = d.c1vy; carBlue.facing = d.c1f; carBlue.angle = d.c1a; carBlue.boost = d.c1b; carBlue.boosting = !!d.c1bo;
+        carOrange.x = d.c2x; carOrange.y = d.c2y; carOrange.vx = d.c2vx; carOrange.vy = d.c2vy; carOrange.facing = d.c2f; carOrange.angle = d.c2a; carOrange.boost = d.c2b; carOrange.boosting = !!d.c2bo;
+        scoreBlue = d.s1; scoreOrange = d.s2; timeRemaining = d.tm; overtime = !!d.ot;
+        if (d.st && d.st !== state) {
+          state = d.st;
+          if (state === 'playing') { menuOverlay.classList.add('hidden'); roomOverlay.classList.add('hidden'); hideBanner(); }
+          // Online Room sync
+        if (netRole === 'guest' && netConn && netConn.open) {
+          const myIn = getP1Input();
+          netSendTimer -= dt;
+          if (netSendTimer <= 0) {
+            netSendTimer = 0.04;
+            try { netConn.send({ t: 'in', l: myIn.left ? 1 : 0, r: myIn.right ? 1 : 0, j: myIn.jump ? 1 : 0, b: myIn.boost ? 1 : 0 }); } catch (e) {}
+          }
+          return;
+        }
+        if (netRole === 'host' && netConn && netConn.open) {
+          netSendTimer -= dt;
+          if (netSendTimer <= 0) {
+            netSendTimer = 0.04;
+            sendNetSnapshot();
+          }
+        }
+
+        if (state === 'countdown') { menuOverlay.classList.add('hidden'); roomOverlay.classList.add('hidden'); showBanner('استعد...', '#ffd43b'); }
+          if (state === 'goal') { showBanner('جوووول! ⚽', '#ffe066'); }
+          if (state === 'ended') { endMatch(); }
+        }
+        updateHUD();
+      }
+
+      // Active temporary buffs
+      const buffs = {
+        blueInfBoost: 0,
+        blueSuperShot: 0,
+        blueSpeed: 0,
+        orangeFreeze: 0
+      };
+
+      const POWER_TYPES = [
+        { id: 'boost', emoji: '🔥', label: 'تيربو لانهائي!', color: '#ff922b' },
+        { id: 'shot', emoji: '🚀', label: 'تسديدة صاروخية!', color: '#ff4d4f' },
+        { id: 'speed', emoji: '⚡', label: 'سرعة خارقة!', color: '#ffe033' },
+        { id: 'freeze', emoji: '❄️', label: 'تجميد الخصم!', color: '#66d9e8' },
+        { id: 'coins', emoji: '🪙', label: '+5 عملات!', color: '#ffd43b' }
+      ];
+
+      function spawnFloatText(x, y, text, color) {
+        floatTexts.push({ x, y, text, color: color || '#fff', life: 1.15, maxLife: 1.15 });
+      }
+
+      function spawnShockwave(x, y, color, maxR) {
+        shockwaves.push({ x, y, r: 16, maxR: maxR || 160, color: color || '#fff', life: 0.45, maxLife: 0.45 });
+      }
+
+      function resetBuffs() {
+        buffs.blueInfBoost = 0;
+        buffs.blueSuperShot = 0;
+        buffs.blueSpeed = 0;
+        buffs.orangeFreeze = 0;
+        powerUps = [];
+        powerUpTimer = 6.0;
+      }
+      const weatherDrops = [];
+      for (let i = 0; i < 120; i++) {
+        weatherDrops.push({
+          x: Math.random() * W,
+          y: Math.random() * GROUND_Y,
+          s: 1.5 + Math.random() * 3.2,
+          v: 40 + Math.random() * 90,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // ---------- Entities ----------
+      function makeCar(team, x, facing) {
+        return {
+          team,
+          x,
+          y: GROUND_Y - 58,
+          vx: 0,
+          vy: 0,
+          w: 168,
+          h: 77,
+          wheelR: 26,
+          facing, // 1 = right, -1 = left
+          angle: 0,
+          wheelRot: 0,
+          onGround: true,
+          jumpsLeft: 2,
+          jumpLock: false,
+          boost: team === 'blue' ? getPlayerMaxBoost() : 100,
+          boosting: false
+        };
+      }
+
+      function makeBall() {
+        return {
+          x: W / 2,
+          y: GROUND_Y - 140,
+          vx: 0,
+          vy: 0,
+          r: activeStage ? activeStage.ballR : 28,
+          angle: 0,
+          spin: 0
+        };
+      }
+
+      let carBlue = makeCar('blue', LEFT_GOAL_X + 200, 1);
+      let carOrange = makeCar('orange', RIGHT_GOAL_X - 200, -1);
+      let ball = makeBall();
+
+      // ---------- Input Handling ----------
+      const keys = Object.create(null);
+      const touchState = { left: false, right: false, jump: false, boost: false };
+      const touchStateP2 = { left: false, right: false, jump: false, boost: false };
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        keys[e.code] = true;
+        ensureAudio();
+
+        if (e.code === 'KeyP' && (state === 'playing' || state === 'countdown' || state === 'paused')) {
+          togglePause();
+        }
+        if (e.code === 'KeyR' && state !== 'menu') {
+          startMatch();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      // Touch button wiring (supports both P1 and P2 in local 2-player mode)
+      document.querySelectorAll('.pad-btn').forEach((btn) => {
+        const ctrl = btn.dataset.control;
+        const target = btn.dataset.player === '2' ? touchStateP2 : touchState;
+        const setActive = (val) => {
+          target[ctrl] = val;
+          btn.classList.toggle('active', val);
+          if (val) ensureAudio();
+        };
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          setActive(true);
+        });
+        btn.addEventListener('pointerup', (e) => {
+          e.preventDefault();
+          setActive(false);
+        });
+        btn.addEventListener('pointercancel', () => setActive(false));
+        btn.addEventListener('pointerleave', () => setActive(false));
+      });
+
+      // Auto-show touch controls on coarse pointer / touch devices
+      if (window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) {
+        touchControls.classList.add('visible');
+      }
+
+      touchToggleBtn.addEventListener('click', () => {
+        touchControls.classList.toggle('visible');
+        resize();
+      });
+
+      fullBtn.addEventListener('click', async () => {
+        ensureAudio();
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+            if (screen.orientation && screen.orientation.lock) {
+              screen.orientation.lock('landscape').catch(() => {});
+            }
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (e) {}
+        setTimeout(resize, 120);
+      });
+
+      muteBtn.addEventListener('click', () => {
+        muted = !muted;
+        muteBtn.innerHTML = muted
+          ? '🔇 <span class="label">مكتوم</span>'
+          : '🔊 <span class="label">صوت</span>';
+      });
+
+      pauseBtn.addEventListener('click', togglePause);
+      resumeBtn.addEventListener('click', togglePause);
+      restartBtn.addEventListener('click', () => {
+        ensureAudio();
+        startMatch();
+      });
+      startBtn.addEventListener('click', () => {
+        ensureAudio();
+        startMatch();
+      });
+      playAgainBtn.addEventListener('click', () => {
+        ensureAudio();
+        startMatch();
+      });
+      // Settings & Instagram
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const settingsOverlay = document.getElementById('settingsOverlay');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const instaInput = document.getElementById('instaInput');
+      const saveInstaBtn = document.getElementById('saveInstaBtn');
+      const instaOpenLink = document.getElementById('instaOpenLink');
+      const settingsSoundBtn = document.getElementById('settingsSoundBtn');
+      const settingsTouchBtn = document.getElementById('settingsTouchBtn');
+
+      let savedInsta = '';
+      try { savedInsta = localStorage.getItem('carSoccer_insta_v1') || ''; } catch (e) {}
+
+      function applyInstaUI(handle) {
+        const clean = String(handle || '').trim().replace(/^@+/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
+        savedInsta = clean;
+        instaInput.value = clean;
+        if (clean) {
+          instaOpenLink.href = 'https://instagram.com/' + encodeURIComponent(clean);
+          instaOpenLink.textContent = `📸 متابعة @${clean} على إنستغرام`;
+        } else {
+          instaOpenLink.href = 'https://instagram.com';
+          instaOpenLink.textContent = '📸 فتح إنستغرام';
+        }
+      }
+      applyInstaUI(savedInsta);
+
+      openSettingsBtn.addEventListener('click', () => {
+        ensureAudio();
+        settingsSoundBtn.textContent = muted ? '🔇 الصوت: مكتوم' : '🔊 الصوت: شغّال';
+        settingsOverlay.classList.remove('hidden');
+      });
+      closeSettingsBtn.addEventListener('click', () => settingsOverlay.classList.add('hidden'));
+      saveInstaBtn.addEventListener('click', () => {
+        applyInstaUI(instaInput.value);
+        try { localStorage.setItem('carSoccer_insta_v1', savedInsta); } catch (e) {}
+        saveInstaBtn.textContent = '✓ تم';
+        setTimeout(() => { saveInstaBtn.textContent = 'حفظ'; }, 1200);
+      });
+      settingsSoundBtn.addEventListener('click', () => {
+        muteBtn.click();
+        settingsSoundBtn.textContent = muted ? '🔇 الصوت: مكتوم' : '🔊 الصوت: شغّال';
+      });
+      settingsTouchBtn.addEventListener('click', () => {
+        touchToggleBtn.click();
+      });
+
+      const downloadGameBtn = document.getElementById('downloadGameBtn');
+      if (downloadGameBtn) {
+        downloadGameBtn.addEventListener('click', () => {
+          try {
+            const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+            const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'car_soccer.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            downloadGameBtn.textContent = '✓ جاري تنزيل car_soccer.html';
+            setTimeout(() => { downloadGameBtn.textContent = '📥 حفظ اللعبة'; }, 2000);
+          } catch (e) {
+            downloadGameBtn.textContent = 'اضغط زر التنزيل بأعلى الشاشة';
+          }
+        });
+      }
+
+      openRoomBtn.addEventListener('click', () => {
+        ensureAudio();
+        roomOverlay.classList.remove('hidden');
+        roomCodeBox.style.display = 'none';
+        copyRoomCodeBtn.style.display = 'none';
+        roomStatus.innerHTML = 'اختار <strong>عمل روم</strong> ليطلعلك كود، أو خلي رفيقك يحط الكود في <strong>الدخول إلى روم</strong>.';
+      });
+      closeRoomBtn.addEventListener('click', () => {
+        roomOverlay.classList.add('hidden');
+        if (netRole && state === 'menu') destroyNet();
+      });
+
+      micBtn.addEventListener('click', toggleMic);
+      chatBtn.addEventListener('click', () => {
+        quickChatBar.style.display = quickChatBar.style.display === 'flex' ? 'none' : 'flex';
+      });
+      document.querySelectorAll('.qc-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const msg = btn.dataset.msg || '';
+          quickChatBar.style.display = 'none';
+          spawnFloatText(netRole === 'guest' ? carOrange.x : carBlue.x, GROUND_Y - 230, msg, '#ffe066');
+          if (netConn && netConn.open) {
+            try { netConn.send({ t: 'chat', msg }); } catch (e) {}
+          }
+        });
+      });
+
+      copyRoomCodeBtn.addEventListener('click', () => {
+        if (!netCode) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(netCode).catch(() => {});
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = netCode;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+        } catch (e) {}
+        copyRoomCodeBtn.textContent = '✓ تم نسخ الكود!';
+        setTimeout(() => { copyRoomCodeBtn.textContent = '📋 نسخ رقم الروم'; }, 1400);
+      });
+
+      createRoomBtn.addEventListener('click', async () => {
+        ensureAudio();
+        roomStatus.textContent = 'جاري تجهيز الاتصال الأونلاين...';
+        const ok = await loadPeerJS();
+        if (!ok || typeof window.Peer !== 'function') {
+          roomStatus.textContent = 'لازم يكون في إنترنت شغال لتعمل روم أونلاين.';
+          return;
+        }
+        destroyNet();
+        netCode = String(Math.floor(1000 + Math.random() * 9000));
+        netRole = 'host';
+        roomStatus.textContent = 'جاري إنشاء الروم...';
+        try {
+          netPeer = new window.Peer('carsoccer-room-' + netCode);
+          netPeer.on('open', () => {
+            roomCodeBox.style.display = 'block';
+            roomCodeBox.textContent = netCode;
+            copyRoomCodeBtn.style.display = 'block';
+            roomStatus.innerHTML = `أعطِ الرقم <strong>${netCode}</strong> لرفيقك ليحطه في <strong>الدخول إلى روم</strong>!`;
+          });
+          attachIncomingCall(netPeer);
+          netPeer.on('connection', (conn) => {
+            netConn = conn;
+            remotePeerId = conn.peer || '';
+            conn.on('open', () => {
+              roomStatus.textContent = 'رفيقك دخل الروم! جاري بدء المباراة...';
+              gameMode = 'pvp';
+              setOnlineControlsVisible(true);
+              setTimeout(() => {
+                roomOverlay.classList.add('hidden');
+                startMatch();
+                sendNetSnapshot();
+              }, 450);
+            });
+            conn.on('data', (data) => {
+              if (data && data.t === 'in') {
+                remoteInput.left = !!data.l;
+                remoteInput.right = !!data.r;
+                remoteInput.jump = !!data.j;
+                remoteInput.boost = !!data.b;
+              } else if (data && data.t === 'chat' && data.msg) {
+                spawnFloatText(carOrange.x, GROUND_Y - 230, String(data.msg).slice(0, 40), '#ff9c6e');
+              }
+            });
+            conn.on('close', () => {
+              destroyNet();
+              showBanner('غادر رفيقك الروم', '#ff922b');
+              setTimeout(goToMenu, 1400);
+            });
+          });
+          netPeer.on('error', () => {
+            roomStatus.textContent = 'تعذر إنشاء الروم، تأكد من الإنترنت وجرّب مرة ثانية.';
+          });
+        } catch (e) {
+          roomStatus.textContent = 'تعذر تشغيل الاتصال الأونلاين.';
+        }
+      });
+
+      joinRoomBtn.addEventListener('click', async () => {
+        ensureAudio();
+        const code = (joinCodeInput.value || '').trim();
+        if (code.length !== 4) {
+          roomStatus.textContent = 'اكتب رمز الروم المكوّن من 4 أرقام أولاً!';
+          return;
+        }
+        roomStatus.textContent = 'جاري تجهيز الاتصال الأونلاين...';
+        const ok = await loadPeerJS();
+        if (!ok || typeof window.Peer !== 'function') {
+          roomStatus.textContent = 'لازم يكون في إنترنت شغال لتدخل الروم.';
+          return;
+        }
+        destroyNet();
+        netCode = code;
+        netRole = 'guest';
+        roomStatus.textContent = `جاري الدخول إلى روم ${code}...`;
+        try {
+          netPeer = new window.Peer();
+          attachIncomingCall(netPeer);
+          netPeer.on('open', () => {
+            remotePeerId = 'carsoccer-room-' + code;
+            const conn = netPeer.connect(remotePeerId);
+            netConn = conn;
+            conn.on('open', () => {
+              roomStatus.textContent = 'تم الدخول بنجاح! أنت تلعب بالسيارة البرتقالية 🟠';
+              gameMode = 'pvp';
+              setOnlineControlsVisible(true);
+              menuOverlay.classList.add('hidden');
+              setTimeout(() => roomOverlay.classList.add('hidden'), 500);
+            });
+            conn.on('data', (data) => {
+              if (data && data.t === 'chat' && data.msg) {
+                spawnFloatText(carBlue.x, GROUND_Y - 230, String(data.msg).slice(0, 40), '#74c0fc');
+              } else {
+                applyNetSnapshot(data);
+              }
+            });
+            conn.on('close', () => {
+              destroyNet();
+              showBanner('انقطع الاتصال بالروم', '#ff922b');
+              setTimeout(goToMenu, 1400);
+            });
+          });
+          netPeer.on('error', () => {
+            roomStatus.textContent = 'ما لقينا روم بهذا الرقم، تأكد إنو رفيقك عمل الروم أولاً.';
+          });
+        } catch (e) {
+          roomStatus.textContent = 'تعذر الاتصال بالروم.';
+        }
+      });
+
+      backMenuBtn.addEventListener('click', goToMenu);
+      endMenuBtn.addEventListener('click', goToMenu);
+      nextStageBtn.addEventListener('click', () => {
+        ensureAudio();
+        applyStage(currentStageNum < 100 ? currentStageNum + 1 : 1);
+        startMatch();
+      });
+      endStagesBtn.addEventListener('click', openStagesModal);
+      openStagesBtn.addEventListener('click', openStagesModal);
+      stageHudBtn.addEventListener('click', () => {
+        if (state === 'playing' || state === 'countdown' || state === 'goal') {
+          prePauseState = state;
+          state = 'paused';
+        }
+        openStagesModal();
+      });
+      closeStagesBtn.addEventListener('click', () => {
+        stagesOverlay.classList.add('hidden');
+        if (state === 'paused' && pauseOverlay.classList.contains('hidden')) {
+          state = prePauseState;
+        }
+      });
+
+      let stageFilter = 'all';
+      document.querySelectorAll('#stageFilterRow .filter-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          stageFilter = chip.dataset.filter;
+          document.querySelectorAll('#stageFilterRow .filter-chip').forEach((c) => c.classList.toggle('active', c === chip));
+          renderStagesGrid();
+        });
+      });
+
+      function openStagesModal() {
+        renderStagesGrid();
+        stagesOverlay.classList.remove('hidden');
+      }
+
+      garageHudBtn.addEventListener('click', () => {
+        if (state === 'playing' || state === 'countdown' || state === 'goal') {
+          prePauseState = state;
+          state = 'paused';
+        }
+        openGarageModal();
+      });
+      openGarageBtn.addEventListener('click', openGarageModal);
+      endGarageBtn.addEventListener('click', openGarageModal);
+      closeGarageBtn.addEventListener('click', () => {
+        garageOverlay.classList.add('hidden');
+        if (state === 'paused' && pauseOverlay.classList.contains('hidden')) {
+          state = prePauseState;
+        }
+      });
+
+      tabCarsBtn.addEventListener('click', () => {
+        tabCarsBtn.classList.add('active');
+        tabTurboBtn.classList.remove('active');
+        garageCarsPanel.style.display = 'grid';
+        garageTurboPanel.style.display = 'none';
+      });
+      tabTurboBtn.addEventListener('click', () => {
+        tabTurboBtn.classList.add('active');
+        tabCarsBtn.classList.remove('active');
+        garageCarsPanel.style.display = 'none';
+        garageTurboPanel.style.display = 'block';
+      });
+
+      function openGarageModal() {
+        updateCoinsUI();
+        renderGarageCars();
+        renderGarageTurbo();
+        garageOverlay.classList.remove('hidden');
+      }
+
+      function renderGarageCars() {
+        garageCarsPanel.innerHTML = '';
+        CAR_CATALOG.forEach((car) => {
+          const owned = wallet.ownedCars.includes(car.id);
+          const equipped = wallet.equippedCar === car.id;
+          const card = document.createElement('div');
+          card.className = 'car-shop-item' + (equipped ? ' equipped' : '');
+          let btnHtml = '';
+          if (equipped) {
+            btnHtml = `<button class="shop-btn equipped" type="button" disabled>✓ مُختارة حالياً</button>`;
+          } else if (owned) {
+            btnHtml = `<button class="shop-btn equip" type="button">اختيار</button>`;
+          } else {
+            const canAfford = wallet.coins >= car.price;
+            btnHtml = `<button class="shop-btn" type="button" ${canAfford ? '' : 'disabled'}>شراء بـ ${car.price} 🪙</button>`;
+          }
+          card.innerHTML = `
+            <div class="car-preview">
+              <div class="mini-car" style="background:${car.bodyMain}; border-bottom: 3px solid ${car.stripe}; ${car.neon ? `box-shadow: 0 0 14px ${car.neon}, 0 0 26px ${car.neon}, inset 0 0 8px ${car.neon}; border: 2px solid ${car.neon};` : ''}"></div>
+            </div>
+            <div class="car-shop-title">${car.name}</div>
+            <div class="car-shop-stats">${car.desc}<br>سرعة ×${car.speedMul.toFixed(2)} • قفز ×${car.jumpMul.toFixed(2)}</div>
+            ${btnHtml}
+          `;
+          const btn = card.querySelector('button');
+          if (btn && !equipped) {
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              if (owned) {
+                wallet.equippedCar = car.id;
+                playCountdown(true);
+              } else if (wallet.coins >= car.price) {
+                wallet.coins -= car.price;
+                wallet.ownedCars.push(car.id);
+                wallet.equippedCar = car.id;
+                playGoalHorn();
+              }
+              saveProgress();
+              updateCoinsUI();
+              renderGarageCars();
+            });
+          }
+          garageCarsPanel.appendChild(card);
+        });
+      }
+
+      function renderGarageTurbo() {
+        garageTurboPanel.innerHTML = '';
+        TURBO_UPGRADES.forEach((up) => {
+          const lvl = wallet.turbo[up.key] || 0;
+          const isMax = lvl >= up.costs.length;
+          const cost = isMax ? 0 : up.costs[lvl];
+          const canAfford = !isMax && wallet.coins >= cost;
+          const pipsHtml = Array.from({ length: up.costs.length }, (_, i) =>
+            `<span class="pip ${i < lvl ? 'on' : ''}"></span>`
+          ).join('');
+
+          const row = document.createElement('div');
+          row.className = 'upgrade-row';
+          row.innerHTML = `
+            <div class="upgrade-info">
+              <h3>${up.name} (مستوى ${lvl}/${up.costs.length})</h3>
+              <p>${up.desc}</p>
+              <div class="pips">${pipsHtml}</div>
+            </div>
+            <button class="shop-btn ${isMax ? 'equipped' : ''}" type="button" style="min-width:118px; margin-top:0" ${isMax || !canAfford ? 'disabled' : ''}>
+              ${isMax ? '✓ أقصى مستوى' : `طوّر ${cost} 🪙`}
+            </button>
+          `;
+          const btn = row.querySelector('button');
+          if (btn && !isMax) {
+            btn.addEventListener('click', () => {
+              ensureAudio();
+              if (wallet.coins >= cost) {
+                wallet.coins -= cost;
+                wallet.turbo[up.key] = lvl + 1;
+                carBlue.boost = getPlayerMaxBoost();
+                playCountdown(true);
+                saveProgress();
+                updateCoinsUI();
+                updateHUD();
+                renderGarageTurbo();
+              }
+            });
+          }
+          garageTurboPanel.appendChild(row);
+        });
+      }
+
+      function renderStagesGrid() {
+        stagesGrid.innerHTML = '';
+        const list = stageFilter === 'all' ? STAGES : STAGES.filter((st) => st.theme.id === stageFilter);
+        list.forEach((st) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'stage-item' + (st.num === currentStageNum ? ' current' : '');
+          const done = !!completedStages[st.num];
+          btn.innerHTML = `
+            <div class="stage-swatch" style="background: linear-gradient(180deg, ${st.theme.skyTop}, ${st.theme.skyMid} 58%, ${st.theme.grassA} 58%, ${st.theme.grassB});">
+              <span>#${st.num}</span>
+              <span class="stage-done">${done ? '★' : st.theme.emoji}</span>
+            </div>
+            <div class="stage-meta">
+              <div class="name">${st.title}</div>
+              <div class="tag">${st.twist}</div>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            ensureAudio();
+            stagesOverlay.classList.add('hidden');
+            applyStage(st.num);
+            startMatch();
+          });
+          stagesGrid.appendChild(btn);
+        });
+      }
+
+      document.querySelectorAll('#modeGroup .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          gameMode = btn.dataset.mode;
+          document.querySelectorAll('#modeGroup .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          diffGroup.style.opacity = gameMode === 'bot' ? '1' : '0.4';
+          diffGroup.style.pointerEvents = gameMode === 'bot' ? 'auto' : 'none';
+          touchControls.classList.toggle('pvp-mode', gameMode === 'pvp');
+        });
+      });
+
+      document.querySelectorAll('#diffGroup .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          difficulty = btn.dataset.diff;
+          document.querySelectorAll('#diffGroup .seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      function goToMenu() {
+        state = 'menu';
+        menuOverlay.classList.remove('hidden');
+        pauseOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+        hideBanner();
+        resetPositions();
+      }
+
+      function togglePause() {
+        if (state === 'paused') {
+          state = prePauseState;
+          pauseOverlay.classList.add('hidden');
+        } else if (state === 'playing' || state === 'countdown' || state === 'goal') {
+          prePauseState = state;
+          state = 'paused';
+          pauseOverlay.classList.remove('hidden');
+        }
+      }
+
+      function showBanner(text, color) {
+        bannerTextEl.textContent = text;
+        bannerTextEl.style.color = color || '#fff';
+        bannerEl.classList.remove('hidden');
+        bannerTextEl.style.animation = 'none';
+        void bannerTextEl.offsetWidth;
+        bannerTextEl.style.animation = 'popIn 0.25s ease-out';
+      }
+
+      function hideBanner() {
+        bannerEl.classList.add('hidden');
+      }
+
+      function updateHUD() {
+        scoreBlueEl.textContent = scoreBlue;
+        scoreOrangeEl.textContent = scoreOrange;
+        if (winStreak >= 1) {
+          streakBadge.style.display = 'inline-flex';
+          streakVal.textContent = String(winStreak);
+        } else {
+          streakBadge.style.display = 'none';
+        }
+        boostBlueEl.style.width = `${Math.max(0, Math.min(100, (carBlue.boost / getPlayerMaxBoost()) * 100))}%`;
+        boostOrangeEl.style.width = `${Math.max(0, Math.min(100, carOrange.boost))}%`;
+
+        if (overtime) {
+          timerDisplayEl.textContent = 'وقت إضافي';
+          timerDisplayEl.classList.add('overtime');
+        } else {
+          timerDisplayEl.classList.remove('overtime');
+          const t = Math.max(0, Math.ceil(timeRemaining));
+          const mins = Math.floor(t / 60);
+          const secs = t % 60;
+          timerDisplayEl.textContent = `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+      }
+
+      function resetPositions() {
+        carBlue = makeCar('blue', LEFT_GOAL_X + 330, 1);
+        carOrange = makeCar('orange', RIGHT_GOAL_X - 330, -1);
+        ball = makeBall();
+        ballTrail = [];
+      }
+
+      function startMatch() {
+        scoreBlue = 0;
+        scoreOrange = 0;
+        matchCoinsEarned = 0;
+        timeRemaining = activeStage.duration;
+        overtime = false;
+        particles = [];
+        shockwaves = [];
+        floatTexts = [];
+        resetBuffs();
+        resetPositions();
+        menuOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        endOverlay.classList.add('hidden');
+        stagesOverlay.classList.add('hidden');
+        garageOverlay.classList.add('hidden');
+        beginCountdown();
+        updateHUD();
+      }
+
+      function beginCountdown() {
+        state = 'countdown';
+        countdownTimer = 2.6;
+        lastCountdownInt = 4;
+      }
+
+      function endMatch() {
+        state = 'ended';
+        hideBanner();
+        let bonusCoins = 0;
+        if (scoreBlue > scoreOrange) {
+          bonusCoins = 10;
+          winStreak += 1;
+          endTitleEl.textContent = `أنهيت المرحلة ${currentStageNum}! 🏆`;
+          endTitleEl.style.color = '#67c2ff';
+          completedStages[currentStageNum] = true;
+          nextStageBtn.textContent = currentStageNum < 100 ? `المرحلة التالية (${currentStageNum + 1}) ⬅` : 'العودة للمرحلة 1';
+        } else if (scoreOrange > scoreBlue) {
+          bonusCoins = 0;
+          winStreak = 0;
+          nextStageBtn.textContent = currentStageNum < 100 ? `تجربة المرحلة ${currentStageNum + 1} ⬅` : 'العودة للمرحلة 1';
+          endTitleEl.textContent = gameMode === 'bot' ? 'فاز الكمبيوتر! 🤖' : 'فاز الفريق البرتقالي! 🏆';
+          endTitleEl.style.color = '#ff9c6e';
+        } else {
+          bonusCoins = 5;
+          endTitleEl.textContent = 'تعادل!';
+          endTitleEl.style.color = '#ffd43b';
+        }
+        wallet.coins += bonusCoins;
+        matchCoinsEarned += bonusCoins;
+        saveProgress();
+        updateCoinsUI();
+        endRewardChip.textContent = matchCoinsEarned > 0 ? `🪙 ربحت +${matchCoinsEarned} عملة بعد الفوز!` : 'بدون عملات — فُز بالمرحلة لتربح!';
+        endSubtitleEl.textContent = `النتيجة النهائية: ${scoreBlue} - ${scoreOrange}`;
+        endOverlay.classList.remove('hidden');
+      }
+
+      // ---------- Particles ----------
+      function spawnParticles(x, y, count, color, speedMin, speedMax, sizeMin, sizeMax, life) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = speedMin + Math.random() * (speedMax - speedMin);
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            size: sizeMin + Math.random() * (sizeMax - sizeMin),
+            color,
+            life,
+            maxLife: life,
+            gravity: 520
+          });
+        }
+      }
+
+      function spawnGrassKick(x, dir) {
+        for (let i = 0; i < 2; i++) {
+          particles.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: GROUND_Y - 2,
+            vx: -dir * (60 + Math.random() * 140) + (Math.random() - 0.5) * 50,
+            vy: -(60 + Math.random() * 110),
+            size: 3 + Math.random() * 3,
+            color: Math.random() > 0.4 ? '#51cf66' : '#2f9e44',
+            life: 0.32 + Math.random() * 0.2,
+            maxLife: 0.52,
+            gravity: 680
+          });
+        }
+      }
+
+      function spawnGoalConfetti(side) {
+        const cx = side === 'right' ? RIGHT_GOAL_X : LEFT_GOAL_X;
+        const colors = side === 'right'
+          ? ['#2596ff', '#74c0fc', '#ffd43b', '#ffffff']
+          : ['#ff6b2b', '#ffc078', '#ffd43b', '#ffffff'];
+        for (let i = 0; i < 95; i++) {
+          particles.push({
+            x: cx,
+            y: GOAL_TOP + Math.random() * GOAL_H,
+            vx: (side === 'right' ? -1 : 1) * (140 + Math.random() * 520),
+            vy: -360 + Math.random() * 240,
+            size: 5 + Math.random() * 6,
+            color: colors[i % colors.length],
+            life: 1.5 + Math.random() * 1.1,
+            maxLife: 2.6,
+            gravity: 420
+          });
+        }
+      }
+
+      // ---------- Controls Reader ----------
+      function getP1Input() {
+        const left = !!(keys['KeyA'] || touchState.left);
+        const right = !!(keys['KeyD'] || touchState.right);
+        const jump = !!(keys['KeyW'] || touchState.jump);
+        const boost = !!(keys['Space'] || keys['ShiftLeft'] || touchState.boost);
+        return { left, right, jump, boost };
+      }
+
+      function getP2Input() {
+        if (netRole === 'host' && netConn && netConn.open) {
+          return remoteInput;
+        }
+        if (gameMode === 'pvp') {
+          return {
+            left: !!(keys['ArrowLeft'] || touchStateP2.left),
+            right: !!(keys['ArrowRight'] || touchStateP2.right),
+            jump: !!(keys['ArrowUp'] || touchStateP2.jump),
+            boost: !!(keys['Enter'] || keys['ShiftRight'] || keys['Slash'] || touchStateP2.boost)
+          };
+        }
+        return getBotInput();
+      }
+
+      function getBotInput() {
+        const stageScale = currentStageNum / 100;
+        const params = {
+          easy:   { reaction: 0.62 + stageScale * 0.35, boostDist: 260, jumpChance: 0.05 + stageScale * 0.15, speedBias: 0.85 + stageScale * 0.25 },
+          medium: { reaction: 0.84 + stageScale * 0.22, boostDist: 200, jumpChance: 0.14 + stageScale * 0.18, speedBias: 1.0 + stageScale * 0.2 },
+          hard:   { reaction: 1.02 + stageScale * 0.15, boostDist: 140, jumpChance: 0.26 + stageScale * 0.16, speedBias: 1.12 + stageScale * 0.18 }
+        }[difficulty];
+
+        const bot = carOrange;
+        // Target a spot slightly behind (to the right of) the ball so bot shoots left toward Blue's goal
+        const ballDist = Math.abs(ball.x - bot.x);
+        const ballOnOurRight = ball.x > bot.x + 12;
+        const desiredX = ballOnOurRight
+          ? Math.min(RIGHT_GOAL_X - 42, ball.x + 58)
+          : ball.x + (ball.vx * 0.16 * params.reaction) + 26;
+
+        let left = false;
+        let right = false;
+        let jump = false;
+        let boost = false;
+
+        // Avoid getting pinned in our own goal unless clearing
+        if (bot.x > RIGHT_GOAL_X - 50 && ball.x < RIGHT_GOAL_X - 60) {
+          left = true;
+        } else if (ballOnOurRight) {
+          // Ball slipped behind bot: rush right to defend
+          right = true;
+          if (ball.x - bot.x > 130 && bot.boost > 20) boost = true;
+        } else {
+          if (desiredX < bot.x - 18) left = true;
+          else if (desiredX > bot.x + 18) right = true;
+
+          // Shoot hard when lined up to the left
+          if (ball.x < bot.x && ballDist < params.boostDist && bot.boost > 18 && ball.y > GOAL_TOP - 20) {
+            boost = true;
+          }
+        }
+
+        // Jump when ball is above the car and close
+        const dy = bot.y - ball.y;
+        if (bot.onGround && ballDist < 125 && dy > 42 && dy < 175 && Math.random() < params.jumpChance) {
+          jump = true;
+        }
+
+        // Small occasional hop when stuck against ball in air
+        if (!bot.onGround && bot.jumpsLeft > 0 && ballDist < 75 && ball.y < bot.y - 10 && Math.random() < params.jumpChance * 0.5) {
+          jump = true;
+        }
+
+        // Don't go easy mode full throttle all the time
+        if (difficulty === 'easy' && Math.sin(worldTime * 3.1) > 0.65 && ballDist > 260) {
+          boost = false;
+        }
+
+        return { left, right, jump, boost };
+      }
+
+      // ---------- Physics Update ----------
+      function updateCar(car, input, dt) {
+        const isPlayer = car.team === 'blue';
+        if (!isPlayer && buffs.orangeFreeze > 0) {
+          car.vx *= Math.pow(0.05, dt);
+          car.vy += GRAVITY * activeStage.gravityScale * dt;
+          car.y += car.vy * dt;
+          const bY = car.y + car.h / 2 + car.wheelR * 0.45;
+          if (bY >= GROUND_Y) { car.y = GROUND_Y - car.h / 2 - car.wheelR * 0.45; car.vy = 0; car.onGround = true; }
+          car.boosting = false;
+          return;
+        }
+        const pCar = isPlayer ? getEquippedCar() : null;
+        const rPow = activeStage ? activeStage.rivalPower : 1.0;
+        const speedMul = isPlayer ? (pCar.speedMul * (buffs.blueSpeed > 0 ? 1.35 : 1.0)) : rPow;
+        const jumpMul = isPlayer ? pCar.jumpMul : Math.min(1.18, 0.92 + rPow * 0.14);
+        const maxBoost = isPlayer ? getPlayerMaxBoost() : 100;
+        const boostPowerMul = isPlayer ? getPlayerBoostPowerMul() : 1.0;
+        const boostRegenMul = isPlayer ? getPlayerBoostRegenMul() : 1.0;
+
+        const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        const accel = (car.onGround ? 1750 : 980) * speedMul;
+        const maxSpeed = 620 * speedMul;
+
+        if (moveDir !== 0) {
+          car.vx += moveDir * accel * dt;
+          car.facing = moveDir;
+          if (car.onGround && Math.abs(car.vx) > 220 && Math.sign(car.vx) === -moveDir) {
+            spawnGrassKick(car.x, car.vx > 0 ? 1 : -1);
+          }
+        } else if (car.onGround) {
+          car.vx *= Math.pow(activeStage.friction, dt);
+        } else {
+          car.vx *= Math.pow(0.75, dt);
+        }
+
+        // Boost
+        car.boosting = false;
+        const hasInf = isPlayer && buffs.blueInfBoost > 0;
+        if (input.boost && (car.boost > 1 || hasInf)) {
+          car.boosting = true;
+          if (hasInf) car.boost = maxBoost;
+          else car.boost = Math.max(0, car.boost - 46 * dt);
+          const dir = moveDir !== 0 ? moveDir : car.facing;
+          car.vx += dir * 1350 * boostPowerMul * dt;
+          if (!car.onGround) {
+            car.vy -= 260 * boostPowerMul * dt;
+          }
+          // Exhaust flame particles
+          const exhaustX = car.x - car.facing * (car.w * 0.5 + 4);
+          const exhaustY = car.y + 6;
+          particles.push({
+            x: exhaustX,
+            y: exhaustY + (Math.random() - 0.5) * 8,
+            vx: -car.facing * (180 + Math.random() * 140),
+            vy: (Math.random() - 0.5) * 60,
+            size: 6 + Math.random() * 5,
+            color: Math.random() > 0.4 ? '#ffd43b' : '#ff6b2b',
+            life: 0.16,
+            maxLife: 0.16,
+            gravity: -40
+          });
+          if (boostSoundTimer <= 0) {
+            playBoostPuff();
+            boostSoundTimer = 0.055;
+          }
+        } else if (car.onGround) {
+          car.boost = Math.min(maxBoost, car.boost + 22 * boostRegenMul * dt);
+        } else {
+          car.boost = Math.min(maxBoost, car.boost + 8 * boostRegenMul * dt);
+        }
+
+        // Clamp horizontal speed
+        const boostMax = car.boosting ? 840 * speedMul * (0.9 + boostPowerMul * 0.1) : maxSpeed;
+        car.vx = Math.max(-boostMax, Math.min(boostMax, car.vx));
+
+        // Jump (with double jump)
+        if (input.jump && !car.jumpLock && car.jumpsLeft > 0) {
+          car.vy = (car.jumpsLeft === 2 ? -575 : -500) * jumpMul;
+          if (car.jumpsLeft === 1 && moveDir !== 0) {
+            car.vx += moveDir * 190;
+          }
+          car.onGround = false;
+          car.jumpsLeft -= 1;
+          car.jumpLock = true;
+          playJump();
+          spawnParticles(car.x, car.y + 24, 6, '#e2e8f0', 40, 120, 3, 5, 0.25);
+        }
+        if (!input.jump) {
+          car.jumpLock = false;
+        }
+
+        // Gravity & integrate
+        car.vy += GRAVITY * activeStage.gravityScale * dt;
+        car.x += car.vx * dt;
+        car.y += car.vy * dt;
+
+        // Ground collision
+        const bottomY = car.y + car.h / 2 + car.wheelR * 0.45;
+        if (bottomY >= GROUND_Y) {
+          if (!car.onGround && car.vy > 260) {
+            spawnGrassKick(car.x, -car.facing);
+            spawnGrassKick(car.x, car.facing);
+          }
+          car.y = GROUND_Y - car.h / 2 - car.wheelR * 0.45;
+          car.vy = 0;
+          car.onGround = true;
+          car.jumpsLeft = 2;
+        }
+
+        // Ceiling
+        if (car.y - car.h / 2 < 20) {
+          car.y = 20 + car.h / 2;
+          car.vy = Math.abs(car.vy) * 0.3;
+        }
+
+        // Walls (allow cars slightly into goal mouth if under crossbar)
+        const halfW = car.w / 2;
+        if (car.x - halfW < 8) {
+          car.x = 8 + halfW;
+          car.vx = Math.abs(car.vx) * 0.35;
+        }
+        if (car.x + halfW > W - 8) {
+          car.x = W - 8 - halfW;
+          car.vx = -Math.abs(car.vx) * 0.35;
+        }
+
+        // Prevent car from hitting above the goal posts into goal back
+        if (car.y < getActiveGoalTop()) {
+          if (car.x - halfW < LEFT_GOAL_X) {
+            car.x = LEFT_GOAL_X + halfW;
+            car.vx = Math.abs(car.vx) * 0.4;
+          }
+          if (car.x + halfW > RIGHT_GOAL_X) {
+            car.x = RIGHT_GOAL_X - halfW;
+            car.vx = -Math.abs(car.vx) * 0.4;
+          }
+        }
+
+        // Visual tilt & wheel spin
+        const targetAngle = car.onGround ? 0 : Math.max(-0.28, Math.min(0.28, car.vy * 0.00045 * car.facing));
+        car.angle += (targetAngle - car.angle) * Math.min(1, dt * 10);
+        car.wheelRot += (car.vx * dt) / car.wheelR;
+      }
+
+      function resolveCarCarCollision() {
+        const dx = carOrange.x - carBlue.x;
+        const dy = carOrange.y - carBlue.y;
+        const minX = (carBlue.w + carOrange.w) * 0.48;
+        const minY = (carBlue.h + carOrange.h) * 0.65;
+        if (Math.abs(dx) < minX && Math.abs(dy) < minY) {
+          const overlapX = minX - Math.abs(dx);
+          const sign = dx >= 0 ? 1 : -1;
+          carBlue.x -= sign * overlapX * 0.5;
+          carOrange.x += sign * overlapX * 0.5;
+          const avgVx = (carBlue.vx + carOrange.vx) * 0.5;
+          const rel = carOrange.vx - carBlue.vx;
+          if (rel * sign < 0) {
+            carBlue.vx = avgVx - sign * Math.max(90, Math.abs(rel) * 0.55);
+            carOrange.vx = avgVx + sign * Math.max(90, Math.abs(rel) * 0.55);
+            playKick(0.35);
+          }
+        }
+      }
+
+      function resolveCarBallCollision(car) {
+        // Approximate car body as rounded box centered at (car.x, car.y)
+        const halfW = car.w * 0.52;
+        const halfH = car.h * 0.58;
+        const closestX = Math.max(car.x - halfW, Math.min(ball.x, car.x + halfW));
+        const closestY = Math.max(car.y - halfH, Math.min(ball.y, car.y + halfH));
+
+        let dx = ball.x - closestX;
+        let dy = ball.y - closestY;
+        let distSq = dx * dx + dy * dy;
+
+        if (distSq < ball.r * ball.r) {
+          let dist = Math.sqrt(distSq);
+          if (dist < 0.0001) {
+            dx = ball.x >= car.x ? 1 : -1;
+            dy = -0.35;
+            dist = Math.hypot(dx, dy);
+          }
+          const nx = dx / dist;
+          const ny = dy / dist;
+          const overlap = ball.r - dist;
+
+          // Push ball out of car
+          ball.x += nx * (overlap + 1);
+          ball.y += ny * (overlap + 1);
+
+          // Relative velocity along normal
+          const rvx = ball.vx - car.vx;
+          const rvy = ball.vy - car.vy;
+          const velAlongNormal = rvx * nx + rvy * ny;
+
+          if (velAlongNormal < 0) {
+            const carKick = car.team === 'blue' ? getEquippedCar().kickMul : 1.0;
+            const superShot = (car.team === 'blue' && buffs.blueSuperShot > 0) ? 1.55 : 1.0;
+            const boostPower = (car.boosting ? 1.28 * getPlayerBoostPowerMul() : 1.0) * carKick * superShot;
+            const restitution = 0.78;
+            const impulse = -(1 + restitution) * velAlongNormal * boostPower;
+            ball.vx += nx * impulse + car.vx * 0.28 * boostPower;
+            ball.vy += ny * impulse + Math.min(0, car.vy * 0.35) - (ny < -0.15 ? 70 : 120);
+
+            // Cap ball speed
+            const maxBallSpd = 1120;
+            const bSpd = Math.hypot(ball.vx, ball.vy);
+            if (bSpd > maxBallSpd) {
+              ball.vx = (ball.vx / bSpd) * maxBallSpd;
+              ball.vy = (ball.vy / bSpd) * maxBallSpd;
+            }
+
+            ball.spin = (ball.vx * 0.02) + (nx * -2.5);
+            const impact = Math.min(1, Math.abs(impulse) / 680);
+            playKick(impact);
+            spawnParticles(closestX, closestY, 8, '#fff7d6', 80, 260, 2.5, 5, 0.24);
+            if (impact > 0.55) {
+              screenShake = Math.max(screenShake, impact * 10);
+              spawnShockwave(closestX, closestY, car.team === 'blue' ? '#67c2ff' : '#ff922b', 110 + impact * 70);
+            }
+            if (impact > 0.82) {
+              hitStopTimer = 0.032;
+              spawnFloatText(ball.x, ball.y - 44, 'تسديدة نارية! 💥', '#ffe066');
+            }
+          }
+        }
+      }
+
+      function updateBall(dt) {
+        const gTop = getActiveGoalTop();
+        ball.vy += GRAVITY * 0.76 * activeStage.gravityScale * dt;
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+
+        // Air drag
+        ball.vx *= Math.pow(0.86, dt);
+        ball.vy *= Math.pow(0.95, dt);
+
+        // Ground bounce
+        if (ball.y + ball.r >= GROUND_Y) {
+          ball.y = GROUND_Y - ball.r;
+          if (Math.abs(ball.vy) > 95) {
+            playKick(Math.min(0.6, Math.abs(ball.vy) / 800));
+            spawnGrassKick(ball.x, ball.vx >= 0 ? -1 : 1);
+          }
+          ball.vy = -ball.vy * activeStage.ballBounce;
+          if (Math.abs(ball.vy) < 40) ball.vy = 0;
+          ball.vx *= (activeStage.theme.id === 'snow' ? 0.98 : 0.92);
+          ball.spin = ball.vx / ball.r;
+        }
+
+        // Ceiling bounce
+        if (ball.y - ball.r < 14) {
+          ball.y = 14 + ball.r;
+          ball.vy = Math.abs(ball.vy) * 0.78;
+        }
+
+        // Side walls above the goal
+        if (ball.y < gTop) {
+          if (ball.x - ball.r < LEFT_GOAL_X) {
+            ball.x = LEFT_GOAL_X + ball.r;
+            ball.vx = Math.abs(ball.vx) * 0.82;
+            playKick(0.25);
+          }
+          if (ball.x + ball.r > RIGHT_GOAL_X) {
+            ball.x = RIGHT_GOAL_X - ball.r;
+            ball.vx = -Math.abs(ball.vx) * 0.82;
+            playKick(0.25);
+          }
+        } else {
+          // Inside goal height: back nets slow and catch ball
+          if (ball.x - ball.r < 8) {
+            ball.x = 8 + ball.r;
+            ball.vx = Math.abs(ball.vx) * 0.35;
+            netRippleLeft = Math.min(1, netRippleLeft + 0.7);
+          }
+          if (ball.x + ball.r > W - 8) {
+            ball.x = W - 8 - ball.r;
+            ball.vx = -Math.abs(ball.vx) * 0.35;
+            netRippleRight = Math.min(1, netRippleRight + 0.7);
+          }
+        }
+
+        // Goal crossbar circular posts collision
+        const posts = [
+          { x: LEFT_GOAL_X, y: gTop, r: 9 },
+          { x: RIGHT_GOAL_X, y: gTop, r: 9 }
+        ];
+        posts.forEach((p) => {
+          const dx = ball.x - p.x;
+          const dy = ball.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = ball.r + p.r;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = p.x + nx * minDist;
+            ball.y = p.y + ny * minDist;
+            const vn = ball.vx * nx + ball.vy * ny;
+            if (vn < 0) {
+              ball.vx -= 1.85 * vn * nx;
+              ball.vy -= 1.85 * vn * ny;
+              playPostClang();
+              screenShake = Math.max(screenShake, 5);
+              spawnParticles(p.x, p.y, 10, '#ffd43b', 90, 260, 2, 4, 0.28);
+            }
+          }
+        });
+
+        // Ball rotation
+        ball.angle += ball.spin * dt;
+        ball.spin *= Math.pow(0.65, dt);
+
+        // Trail for fast shots
+        const spd = Math.hypot(ball.vx, ball.vy);
+        if (spd > 420) {
+          ballTrail.push({ x: ball.x, y: ball.y, life: 0.22, r: ball.r * 0.85 });
+          if (ballTrail.length > 14) ballTrail.shift();
+        }
+      }
+
+      function checkGoals() {
+        const gTop = getActiveGoalTop();
+        // Right goal = Blue scores!
+        if (ball.x - ball.r > RIGHT_GOAL_X && ball.y > gTop) {
+          scoreBlue += 1;
+          lastScorer = 'blue';
+          netRippleRight = 1;
+          triggerGoal('right', 'جوووول للأزرق! ⚽');
+        }
+        // Left goal = Orange scores!
+        else if (ball.x + ball.r < LEFT_GOAL_X && ball.y > gTop) {
+          scoreOrange += 1;
+          lastScorer = 'orange';
+          netRippleLeft = 1;
+          triggerGoal('left', gameMode === 'bot' ? 'جوووول للكمبيوتر! ⚽' : 'جوووول للبرتقالي! ⚽');
+        }
+      }
+
+      function triggerGoal(side, text) {
+        state = 'goal';
+        goalTimer = 2.05;
+        screenShake = 16;
+        playGoalHorn();
+        spawnGoalConfetti(side);
+        spawnShockwave(side === 'right' ? RIGHT_GOAL_X : LEFT_GOAL_X, ball.y, side === 'right' ? '#2596ff' : '#ff6b2b', 380);
+        showBanner(text, side === 'right' ? '#67c2ff' : '#ff9c6e');
+        updateHUD();
+      }
+
+      // ---------- Simulation Step ----------
+      function update(dt) {
+        if (hitStopTimer > 0) {
+          hitStopTimer -= dt;
+          return;
+        }
+        worldTime += dt;
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.life -= dt;
+          sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
+          if (sw.life <= 0) shockwaves.splice(i, 1);
+        }
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.life -= dt;
+          ft.y -= 55 * dt;
+          if (ft.life <= 0) floatTexts.splice(i, 1);
+        }
+        if (boostSoundTimer > 0) boostSoundTimer -= dt;
+        if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 28);
+        if (netRippleLeft > 0) netRippleLeft = Math.max(0, netRippleLeft - dt * 1.4);
+        if (netRippleRight > 0) netRippleRight = Math.max(0, netRippleRight - dt * 1.4);
+
+        // Clouds always drift
+        clouds.forEach((c) => {
+          c.x += c.spd * dt;
+          if (c.x > W + 140) c.x = -140;
+        });
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.life -= dt;
+          if (p.y > GROUND_Y && p.gravity > 0) {
+            p.y = GROUND_Y;
+            p.vy *= -0.4;
+            p.vx *= 0.7;
+          }
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = ballTrail.length - 1; i >= 0; i--) {
+          ballTrail[i].life -= dt;
+          if (ballTrail[i].life <= 0) ballTrail.splice(i, 1);
+        }
+
+        if (state === 'paused' || state === 'ended') return;
+
+        if (state === 'menu') {
+          // Gentle alive idle animation on menu
+          ball.y = GROUND_Y - 110 + Math.sin(worldTime * 2.2) * 16;
+          ball.angle = Math.sin(worldTime * 1.1) * 0.4;
+          return;
+        }
+
+        if (state === 'countdown') {
+          countdownTimer -= dt;
+          const n = Math.ceil(countdownTimer);
+          if (n !== lastCountdownInt && n >= 1 && n <= 3) {
+            lastCountdownInt = n;
+            showBanner(String(n), '#ffd43b');
+            playCountdown(false);
+          }
+          if (countdownTimer <= 0) {
+            state = 'playing';
+            showBanner('انطلق!', '#69db7c');
+            playCountdown(true);
+            setTimeout(() => {
+              if (state === 'playing' && bannerTextEl.textContent === 'انطلق!') {
+                hideBanner();
+              }
+            }, 520);
+          }
+          return;
+        }
+
+        if (state === 'goal') {
+          goalTimer -= dt;
+          // Slow-motion ball settle
+          updateBall(dt * 0.42);
+          if (goalTimer <= 0) {
+            hideBanner();
+            if (overtime) {
+              endMatch();
+              return;
+            }
+            resetPositions();
+            beginCountdown();
+          }
+          return;
+        }
+
+        // Active Playing State
+        if (!overtime) {
+          timeRemaining -= dt;
+          if (timeRemaining <= 0) {
+            timeRemaining = 0;
+            if (scoreBlue === scoreOrange) {
+              overtime = true;
+              showBanner('وقت إضافي! الهدف الذهبي', '#ffd43b');
+              setTimeout(() => {
+                if (state === 'playing') hideBanner();
+              }, 1400);
+            } else {
+              endMatch();
+              return;
+            }
+          }
+        }
+
+        const p1 = getP1Input();
+        const p2 = getP2Input();
+
+        // Tick temporary power-up buffs
+        if (buffs.blueInfBoost > 0) buffs.blueInfBoost = Math.max(0, buffs.blueInfBoost - dt);
+        if (buffs.blueSuperShot > 0) buffs.blueSuperShot = Math.max(0, buffs.blueSuperShot - dt);
+        if (buffs.blueSpeed > 0) buffs.blueSpeed = Math.max(0, buffs.blueSpeed - dt);
+        if (buffs.orangeFreeze > 0) buffs.orangeFreeze = Math.max(0, buffs.orangeFreeze - dt);
+
+        // Spawn mystery power-up orbs periodically so every match feels wild & fresh!
+        powerUpTimer -= dt;
+        if (powerUpTimer <= 0 && powerUps.length < 2) {
+          const pType = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
+          powerUps.push({
+            ...pType,
+            x: LEFT_GOAL_X + 260 + Math.random() * (RIGHT_GOAL_X - LEFT_GOAL_X - 520),
+            y: GROUND_Y - 120 - Math.random() * 210,
+            r: 28,
+            bob: Math.random() * Math.PI * 2
+          });
+          powerUpTimer = 8.5 + Math.random() * 4.5;
+        }
+
+        // Check player car collecting power-up
+        for (let i = powerUps.length - 1; i >= 0; i--) {
+          const pu = powerUps[i];
+          const hitBlue = Math.hypot(carBlue.x - pu.x, carBlue.y - pu.y) < pu.r + 74;
+          const hitBall = Math.hypot(ball.x - pu.x, ball.y - pu.y) < pu.r + ball.r;
+          if (hitBlue || hitBall) {
+            if (pu.id === 'boost') buffs.blueInfBoost = 6;
+            if (pu.id === 'shot') buffs.blueSuperShot = 6.5;
+            if (pu.id === 'speed') buffs.blueSpeed = 6;
+            if (pu.id === 'freeze') buffs.orangeFreeze = 3.5;
+            if (pu.id === 'coins') {
+              wallet.coins += 5;
+              matchCoinsEarned += 5;
+              saveProgress();
+              updateCoinsUI();
+            }
+            playCountdown(true);
+            spawnShockwave(pu.x, pu.y, pu.color, 130);
+            spawnParticles(pu.x, pu.y, 16, pu.color, 80, 260, 3, 6, 0.45);
+            spawnFloatText(pu.x, pu.y - 20, `${pu.emoji} ${pu.label}`, pu.color);
+            powerUps.splice(i, 1);
+          }
+        }
+
+        updateObstacles(dt);
+        updateCar(carBlue, p1, dt);
+        updateCar(carOrange, p2, dt);
+        resolveCarCarCollision();
+        updateBall(dt);
+        resolveObstaclesCollisions();
+        resolveCarBallCollision(carBlue);
+        resolveCarBallCollision(carOrange);
+        checkGoals();
+        updateHUD();
+      }
+
+      function updateObstacles(dt) {
+        for (let i = 0; i < activeObstacles.length; i++) {
+          const o = activeObstacles[i];
+          if (o.move) {
+            const offset = Math.sin(worldTime * o.move.spd + i) * o.move.amp;
+            if (o.move.axis === 'x') o.x = o.baseX + offset;
+            if (o.move.axis === 'y') o.y = o.baseY + offset;
+          }
+        }
+      }
+
+      function resolveObstaclesCollisions() {
+        for (let i = 0; i < activeObstacles.length; i++) {
+          const o = activeObstacles[i];
+          if (o.type === 'circle') {
+            const dx = ball.x - o.x;
+            const dy = ball.y - o.y;
+            const dist = Math.hypot(dx, dy);
+            const minD = ball.r + o.r;
+            if (dist < minD && dist > 0.001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              ball.x = o.x + nx * minD;
+              ball.y = o.y + ny * minD;
+              const vn = ball.vx * nx + ball.vy * ny;
+              if (vn < 0) {
+                ball.vx -= 1.92 * vn * nx;
+                ball.vy -= 1.92 * vn * ny;
+                playPostClang();
+                spawnParticles(o.x + nx * o.r, o.y + ny * o.r, 6, activeStage.theme.lip, 60, 190, 2, 4, 0.22);
+              }
+            }
+          } else if (o.type === 'rect') {
+            const cx = Math.max(o.x, Math.min(ball.x, o.x + o.w));
+            const cy = Math.max(o.y, Math.min(ball.y, o.y + o.h));
+            const dx = ball.x - cx;
+            const dy = ball.y - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist < ball.r && dist > 0.001) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              ball.x = cx + nx * ball.r;
+              ball.y = cy + ny * ball.r;
+              const vn = ball.vx * nx + ball.vy * ny;
+              if (vn < 0) {
+                ball.vx -= 1.82 * vn * nx;
+                ball.vy -= 1.82 * vn * ny;
+                playPostClang();
+              }
+            }
+          } else if (o.type === 'pad') {
+            // Spring pad launches ball and cars upward
+            if (ball.x > o.x && ball.x < o.x + o.w && ball.y + ball.r >= o.y && ball.y < o.y + o.h + 18 && ball.vy > -180) {
+              ball.vy = o.power;
+              playJump();
+              spawnParticles(ball.x, o.y, 10, '#ffd43b', 60, 180, 2.5, 5, 0.28);
+            }
+            [carBlue, carOrange].forEach((car) => {
+              if (car.x > o.x && car.x < o.x + o.w && car.y + car.h / 2 >= o.y - 6 && car.y < o.y + 18 && car.vy >= -80) {
+                car.vy = o.power * 0.85;
+                car.onGround = false;
+                car.jumpsLeft = 2;
+                playJump();
+              }
+            });
+          }
+        }
+      }
+
+      function drawObstacles() {
+        for (let i = 0; i < activeObstacles.length; i++) {
+          const o = activeObstacles[i];
+          if (o.type === 'circle') {
+            const g = ctx.createRadialGradient(o.x - 6, o.y - 6, 4, o.x, o.y, o.r);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.55, activeStage.theme.lip);
+            g.addColorStop(1, activeStage.theme.roof);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          } else if (o.type === 'rect') {
+            ctx.fillStyle = activeStage.theme.roof;
+            ctx.beginPath();
+            ctx.roundRect(o.x, o.y, o.w, o.h, 10);
+            ctx.fill();
+            ctx.strokeStyle = activeStage.theme.lip;
+            ctx.lineWidth = 3.5;
+            ctx.stroke();
+          } else if (o.type === 'pad') {
+            ctx.fillStyle = '#ffd43b';
+            ctx.beginPath();
+            ctx.roundRect(o.x, o.y, o.w, o.h, 6);
+            ctx.fill();
+            ctx.fillStyle = '#ff6b2b';
+            ctx.fillRect(o.x + 12, o.y + 3, o.w - 24, 5);
+          }
+        }
+      }
+
+      function drawWeather(dt) {
+        const wType = activeStage.theme.weather;
+        if (wType === 'stars') {
+          weatherDrops.forEach((d) => {
+            const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(worldTime * 2 + d.phase));
+            ctx.fillStyle = `rgba(255, 255, 255, ${twinkle})`;
+            ctx.beginPath();
+            ctx.arc(d.x, d.y * 0.72, d.s * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (wType === 'snow') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          weatherDrops.forEach((d) => {
+            d.y += d.v * dt * 0.75;
+            d.x += Math.sin(worldTime + d.phase) * 18 * dt;
+            if (d.y > GROUND_Y) { d.y = -8; d.x = Math.random() * W; }
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.s, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (wType === 'sparks') {
+          weatherDrops.forEach((d) => {
+            d.y -= d.v * dt * 0.9;
+            d.x += Math.sin(worldTime * 2 + d.phase) * 26 * dt;
+            if (d.y < 10) { d.y = GROUND_Y - 10; d.x = Math.random() * W; }
+            ctx.fillStyle = 'rgba(255, 160, 60, 0.82)';
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.s * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (wType === 'sand') {
+          ctx.fillStyle = 'rgba(255, 224, 150, 0.38)';
+          weatherDrops.forEach((d) => {
+            d.x += d.v * dt * 2.2;
+            d.y += Math.sin(worldTime + d.phase) * 10 * dt;
+            if (d.x > W + 10) { d.x = -10; d.y = Math.random() * GROUND_Y; }
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.s * 0.75, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        } else if (wType === 'rain') {
+          // Subtle storm lightning flash every few seconds
+          if (Math.sin(worldTime * 0.7) > 0.992) {
+            ctx.fillStyle = 'rgba(220, 240, 255, 0.22)';
+            ctx.fillRect(0, 0, W, GROUND_Y);
+          }
+          ctx.strokeStyle = 'rgba(195, 230, 255, 0.58)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          weatherDrops.forEach((d) => {
+            d.y += d.v * dt * 11.5;
+            d.x -= d.v * dt * 2.4;
+            if (d.y > GROUND_Y) {
+              // Little splash ripple on grass
+              ctx.moveTo(d.x - 5, GROUND_Y + 1);
+              ctx.lineTo(d.x + 5, GROUND_Y + 1);
+              d.y = -20 - Math.random() * 140;
+              d.x = Math.random() * (W + 200);
+            }
+            ctx.moveTo(d.x, d.y);
+            ctx.lineTo(d.x - 7, d.y + 22);
+          });
+          ctx.stroke();
+        } else if (wType === 'fireflies') {
+          weatherDrops.forEach((d) => {
+            const glow = 0.25 + 0.75 * Math.abs(Math.sin(worldTime * 2.8 + d.phase));
+            ctx.fillStyle = `rgba(190, 255, 110, ${glow})`;
+            ctx.beginPath();
+            ctx.arc(d.x + Math.sin(worldTime + d.phase) * 14, d.y * 0.85, d.s, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      }
+
+      // ---------- Drawing ----------
+      function drawStadium() {
+        const th = activeStage.theme;
+        // Sky gradient
+        const sky = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+        sky.addColorStop(0, th.skyTop);
+        sky.addColorStop(0.55, th.skyMid);
+        sky.addColorStop(1, th.skyBot);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, GROUND_Y);
+
+        // Soft Sun / Glowing Crescent Moon (Night)
+        if (th.id === 'night') {
+          const mx = W * 0.78;
+          const my = 128;
+          const moonGlow = ctx.createRadialGradient(mx, my, 20, mx, my, 185);
+          moonGlow.addColorStop(0, 'rgba(235, 244, 255, 0.75)');
+          moonGlow.addColorStop(0.35, 'rgba(165, 205, 255, 0.25)');
+          moonGlow.addColorStop(1, 'rgba(165, 205, 255, 0)');
+          ctx.fillStyle = moonGlow;
+          ctx.beginPath();
+          ctx.arc(mx, my, 185, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Full moon disc
+          ctx.save();
+          ctx.fillStyle = '#f1f5ff';
+          ctx.beginPath();
+          ctx.arc(mx, my, 54, 0, Math.PI * 2);
+          ctx.fill();
+          // Subtle craters
+          ctx.fillStyle = 'rgba(170, 190, 220, 0.35)';
+          ctx.beginPath(); ctx.arc(mx - 14, my - 10, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(mx + 12, my + 14, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(mx + 18, my - 14, 5, 0, Math.PI * 2); ctx.fill();
+          // Crescent cutout matching night sky
+          ctx.fillStyle = th.skyTop;
+          ctx.beginPath();
+          ctx.arc(mx - 20, my - 10, 46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          const sun = ctx.createRadialGradient(W * 0.5, 120, 14, W * 0.5, 120, 175);
+          sun.addColorStop(0, th.sunColor);
+          sun.addColorStop(0.4, th.sunColor.replace('0.95', '0.28').replace('0.98', '0.28').replace('0.9', '0.28'));
+          sun.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = sun;
+          ctx.beginPath();
+          ctx.arc(W * 0.5, 120, 175, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Clouds (only on bright/cloud themes)
+        if (th.weather === 'clouds') {
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+          clouds.forEach((c) => {
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.scale(c.s, c.s);
+            ctx.beginPath();
+            ctx.arc(0, 0, 26, 0, Math.PI * 2);
+            ctx.arc(26, -8, 30, 0, Math.PI * 2);
+            ctx.arc(58, 0, 24, 0, Math.PI * 2);
+            ctx.arc(30, 8, 24, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+        }
+
+        // Distant stadium roof silhouette
+        ctx.fillStyle = th.roof;
+        ctx.beginPath();
+        ctx.moveTo(0, 560);
+        ctx.quadraticCurveTo(W * 0.5, 455, W, 560);
+        ctx.lineTo(W, GROUND_Y);
+        ctx.lineTo(0, GROUND_Y);
+        ctx.closePath();
+        ctx.fill();
+
+        // Floodlight towers
+        [210, W / 2, W - 210].forEach((tx) => {
+          ctx.fillStyle = '#334e68';
+          ctx.fillRect(tx - 7, 300, 14, 265);
+          ctx.fillStyle = '#486581';
+          ctx.fillRect(tx - 44, 276, 88, 30);
+          ctx.fillStyle = '#fff9db';
+          for (let lx = -28; lx <= 28; lx += 18) {
+            ctx.beginPath();
+            ctx.arc(tx + lx, 291, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        // Stadium tiered bleachers
+        for (let row = 0; row < 5; row++) {
+          const y = 560 + row * 42;
+          ctx.fillStyle = row % 2 === 0 ? th.tierA : th.tierB;
+          ctx.fillRect(0, y, W, 42);
+        }
+
+        // Animated crowd dots
+        crowd.forEach((p) => {
+          const cheer = state === 'goal' ? Math.abs(Math.sin(worldTime * 14 + p.phase)) * 10 : Math.sin(worldTime * 2 + p.phase) * 1.5;
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - cheer, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Advertising boards behind the pitch
+        ctx.fillStyle = '#0f253a';
+        ctx.fillRect(0, GROUND_Y - 58, W, 58);
+        const adColors = th.ads;
+        for (let i = 0; i < 12; i++) {
+          ctx.fillStyle = adColors[i % adColors.length];
+          ctx.globalAlpha = 0.85;
+          ctx.fillRect(i * (W / 12) + 8, GROUND_Y - 50, W / 12 - 16, 40);
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(0, GROUND_Y - 58, W, 4);
+
+        // Animated roaring flames on fire/volcano stages!
+        if (th.id === 'volcano') {
+          const fireSpots = [160, 320, 500, 680, 860, 1040, 1220, 1400, 1560];
+          fireSpots.forEach((fx, idx) => {
+            const flick = Math.sin(worldTime * 11 + idx * 1.7) * 14;
+            const fh = 82 + flick + (idx % 2) * 26;
+            const fw = 36 + Math.sin(worldTime * 8 + idx) * 6;
+
+            // Warm fire glow
+            const fg = ctx.createRadialGradient(fx, GROUND_Y - 26, 6, fx, GROUND_Y - 40, fh * 1.45);
+            fg.addColorStop(0, 'rgba(255, 190, 60, 0.55)');
+            fg.addColorStop(0.45, 'rgba(255, 80, 20, 0.25)');
+            fg.addColorStop(1, 'rgba(255, 40, 0, 0)');
+            ctx.fillStyle = fg;
+            ctx.beginPath();
+            ctx.arc(fx, GROUND_Y - 40, fh * 1.45, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Outer red flame tongue
+            ctx.fillStyle = '#ff3b1f';
+            ctx.beginPath();
+            ctx.moveTo(fx - fw, GROUND_Y - 4);
+            ctx.quadraticCurveTo(fx - fw * 0.65, GROUND_Y - fh * 0.6, fx + Math.sin(worldTime * 13 + idx) * 8, GROUND_Y - fh);
+            ctx.quadraticCurveTo(fx + fw * 0.65, GROUND_Y - fh * 0.6, fx + fw, GROUND_Y - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Mid orange flame
+            ctx.fillStyle = '#ff922b';
+            ctx.beginPath();
+            ctx.moveTo(fx - fw * 0.66, GROUND_Y - 4);
+            ctx.quadraticCurveTo(fx - fw * 0.35, GROUND_Y - fh * 0.5, fx - Math.sin(worldTime * 14 + idx) * 5, GROUND_Y - fh * 0.72);
+            ctx.quadraticCurveTo(fx + fw * 0.35, GROUND_Y - fh * 0.5, fx + fw * 0.66, GROUND_Y - 4);
+            ctx.closePath();
+            ctx.fill();
+
+            // Bright yellow core
+            ctx.fillStyle = '#ffe066';
+            ctx.beginPath();
+            ctx.moveTo(fx - fw * 0.34, GROUND_Y - 4);
+            ctx.quadraticCurveTo(fx, GROUND_Y - fh * 0.42, fx + fw * 0.34, GROUND_Y - 4);
+            ctx.closePath();
+            ctx.fill();
+          });
+        }
+      }
+
+      function drawGrass() {
+        // Rich striped grass pitch
+        const stripeCount = 16;
+        const stripeW = (RIGHT_GOAL_X - LEFT_GOAL_X) / stripeCount;
+
+        const th = activeStage.theme;
+        // Base soil beneath grass
+        ctx.fillStyle = th.soil;
+        ctx.fillRect(0, GROUND_Y + 26, W, H - GROUND_Y);
+
+        // Goal area turf
+        ctx.fillStyle = th.turfEdge;
+        ctx.fillRect(0, GROUND_Y, W, 34);
+
+        // Alternating mown stripes on main field
+        for (let i = 0; i < stripeCount; i++) {
+          ctx.fillStyle = i % 2 === 0 ? th.grassA : th.grassB;
+          ctx.fillRect(LEFT_GOAL_X + i * stripeW, GROUND_Y, stripeW + 1, 34);
+        }
+
+        // Top sunlit grass lip
+        const lipGrad = ctx.createLinearGradient(0, GROUND_Y - 4, 0, GROUND_Y + 14);
+        lipGrad.addColorStop(0, th.lip);
+        lipGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = lipGrad;
+        ctx.fillRect(0, GROUND_Y - 2, W, 16);
+
+        // Lower grass gradient fade into soil
+        const botGrad = ctx.createLinearGradient(0, GROUND_Y + 18, 0, GROUND_Y + 52);
+        botGrad.addColorStop(0, th.turfEdge);
+        botGrad.addColorStop(1, th.soil);
+        ctx.fillStyle = botGrad;
+        ctx.fillRect(0, GROUND_Y + 22, W, H - GROUND_Y);
+
+        // White pitch lines
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+        ctx.fillRect(W / 2 - 4, GROUND_Y - 2, 8, 22);
+        ctx.fillRect(LEFT_GOAL_X - 3, GROUND_Y - 2, 6, 22);
+        ctx.fillRect(RIGHT_GOAL_X - 3, GROUND_Y - 2, 6, 22);
+        ctx.fillRect(0, GROUND_Y + 18, W, 3);
+
+        // Subtle center circle arc mark on ground
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(W / 2 - 60, GROUND_Y + 20);
+        ctx.lineTo(W / 2 + 60, GROUND_Y + 20);
+        ctx.stroke();
+
+        // Individual swaying grass blades along the ground line
+        for (let i = 0; i < grassBlades.length; i++) {
+          const g = grassBlades[i];
+          const sway = Math.sin(worldTime * 2.4 + g.phase) * 2.8;
+          ctx.strokeStyle = g.shade > 0.55 ? th.bladeColors[0] : g.shade > 0.25 ? th.bladeColors[1] : th.bladeColors[2];
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(g.x, GROUND_Y + 2);
+          ctx.quadraticCurveTo(g.x + g.lean * 0.5, GROUND_Y - g.h * 0.6, g.x + g.lean + sway, GROUND_Y - g.h);
+          ctx.stroke();
+        }
+      }
+
+      function drawGoal(side) {
+        const gTop = getActiveGoalTop();
+        const gH = activeStage.goalH;
+        const isLeft = side === 'left';
+        const ripple = isLeft ? netRippleLeft : netRippleRight;
+        const backX = isLeft ? 8 : W - 8;
+        const frontX = isLeft ? LEFT_GOAL_X : RIGHT_GOAL_X;
+        const accent = isLeft ? '#2596ff' : '#ff6b2b';
+
+        // Back shading inside goal
+        ctx.fillStyle = isLeft ? 'rgba(37, 150, 255, 0.14)' : 'rgba(255, 107, 43, 0.14)';
+        ctx.fillRect(Math.min(backX, frontX), gTop, GOAL_W - 8, gH);
+
+        // Net mesh lines with subtle ripple
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 1.6;
+        const rows = 8;
+        const cols = 6;
+
+        for (let r = 0; r <= rows; r++) {
+          const y = gTop + (gH / rows) * r;
+          const bulge = Math.sin((r / rows) * Math.PI) * ripple * 16 * (isLeft ? -1 : 1);
+          ctx.beginPath();
+          ctx.moveTo(backX, y);
+          ctx.quadraticCurveTo((backX + frontX) / 2 + bulge, y + Math.abs(bulge) * 0.2, frontX, y);
+          ctx.stroke();
+        }
+        for (let c = 0; c <= cols; c++) {
+          const x = backX + ((frontX - backX) / cols) * c;
+          const bulge = Math.sin((c / cols) * Math.PI) * ripple * 10 * (isLeft ? -1 : 1);
+          ctx.beginPath();
+          ctx.moveTo(x, gTop);
+          ctx.quadraticCurveTo(x + bulge, gTop + gH / 2, x, GROUND_Y);
+          ctx.stroke();
+        }
+
+        // Back support frame
+        ctx.strokeStyle = '#d0dbe8';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(backX, GROUND_Y);
+        ctx.lineTo(backX, gTop);
+        ctx.lineTo(frontX, gTop);
+        ctx.stroke();
+
+        // Thick front crossbar & post
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 12;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(frontX, gTop);
+        ctx.lineTo(frontX, GROUND_Y);
+        ctx.stroke();
+
+        // Team-colored cap on top crossbar joint
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(frontX, gTop, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+      }
+
+      function drawCar(car) {
+        const isBlue = car.team === 'blue';
+        const pCar = isBlue ? getEquippedCar() : null;
+        const rCar = (!isBlue && activeStage && activeStage.rival) ? activeStage.rival : null;
+        const bodyMain = isBlue ? pCar.bodyMain : (rCar ? rCar.main : '#f76707');
+        const bodyLight = isBlue ? pCar.bodyLight : (rCar ? rCar.light : '#ff922b');
+        const bodyDark = isBlue ? pCar.bodyDark : (rCar ? rCar.dark : '#b84200');
+        const glass = isBlue ? pCar.glass : (rCar ? rCar.glass : '#ffe8cc');
+        const stripeCol = isBlue ? pCar.stripe : (rCar ? rCar.stripe : '#ffffff');
+        const neonColor = isBlue ? (pCar.neon || null) : (rCar ? rCar.neon : null);
+        const isDarkTheme = ['night', 'space', 'volcano', 'rain', 'sunset', 'forest'].includes(activeStage.theme.id);
+
+        const carDrawScale = 1.75;
+        // Ground shadow
+        const hAbove = Math.max(0, GROUND_Y - (car.y + car.h / 2));
+        const shadowScale = Math.max(0.35, 1 - hAbove / 360);
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.32 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(car.x, GROUND_Y + 4, 84 * shadowScale, 13 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing Neon Underglow on the grass!
+        if (neonColor) {
+          ctx.save();
+          const ug = ctx.createRadialGradient(car.x, GROUND_Y + 2, 10, car.x, GROUND_Y + 2, 95 * shadowScale);
+          ug.addColorStop(0, neonColor);
+          ug.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalAlpha = 0.45 * shadowScale;
+          ctx.fillStyle = ug;
+          ctx.beginPath();
+          ctx.ellipse(car.x, GROUND_Y + 2, 95 * shadowScale, 18 * shadowScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(car.x, car.y);
+        ctx.rotate(car.angle);
+        ctx.scale(car.facing * carDrawScale, carDrawScale);
+
+        // Bright Headlight Beams at night / dark / rainy / volcano stages!
+        if (isDarkTheme || neonColor) {
+          ctx.save();
+          const beamLen = isDarkTheme ? 155 : 95;
+          const beamGrad = ctx.createLinearGradient(44, 3, 44 + beamLen, 3);
+          const beamRGB = neonColor ? neonColor : 'rgba(255, 248, 195, 0.55)';
+          beamGrad.addColorStop(0, beamRGB);
+          beamGrad.addColorStop(1, 'rgba(255, 248, 195, 0)');
+          ctx.globalAlpha = isDarkTheme ? 0.52 : 0.25;
+          ctx.fillStyle = beamGrad;
+          ctx.beginPath();
+          ctx.moveTo(44, -2);
+          ctx.lineTo(44 + beamLen, -36);
+          ctx.lineTo(44 + beamLen, 42);
+          ctx.lineTo(44, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Neon glow aura around car body
+        if (neonColor) {
+          ctx.shadowColor = neonColor;
+          ctx.shadowBlur = 18;
+        }
+
+        // Rear Spoiler
+        ctx.fillStyle = bodyDark;
+        ctx.beginPath();
+        ctx.moveTo(-42, -6);
+        ctx.lineTo(-50, -24);
+        ctx.lineTo(-34, -24);
+        ctx.lineTo(-32, -6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Lower chassis body
+        ctx.fillStyle = bodyMain;
+        ctx.beginPath();
+        ctx.roundRect(-46, -6, 92, 26, [10, 16, 8, 8]);
+        ctx.fill();
+        if (neonColor) {
+          ctx.strokeStyle = neonColor;
+          ctx.lineWidth = 2.6;
+          ctx.stroke();
+        }
+
+        // Side stripe
+        ctx.fillStyle = stripeCol;
+        ctx.fillRect(-38, 4, 72, 5);
+
+        // Top cabin
+        ctx.fillStyle = bodyLight;
+        ctx.beginPath();
+        ctx.moveTo(-28, -5);
+        ctx.lineTo(-14, -26);
+        ctx.lineTo(18, -26);
+        ctx.lineTo(34, -5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Windshield & window
+        ctx.fillStyle = glass;
+        ctx.beginPath();
+        ctx.moveTo(-20, -7);
+        ctx.lineTo(-10, -22);
+        ctx.lineTo(14, -22);
+        ctx.lineTo(26, -7);
+        ctx.closePath();
+        ctx.fill();
+
+        // Headlight glow
+        ctx.fillStyle = '#fff9db';
+        ctx.beginPath();
+        ctx.roundRect(41, -1, 7, 9, 3);
+        ctx.fill();
+
+        // Taillight
+        ctx.fillStyle = '#ff4d4f';
+        ctx.beginPath();
+        ctx.roundRect(-47, 0, 5, 9, 2);
+        ctx.fill();
+
+        // Exhaust flame when boosting (glows brightly at night!)
+        if (car.boosting) {
+          const fMul = isBlue ? getPlayerBoostPowerMul() : 1.0;
+          const fl = (22 + Math.random() * 20) * fMul;
+          ctx.shadowColor = '#ff7b00';
+          ctx.shadowBlur = isDarkTheme ? 24 : 10;
+          ctx.fillStyle = '#ff6b2b';
+          ctx.beginPath();
+          ctx.moveTo(-47, 4);
+          ctx.lineTo(-47 - fl, 9);
+          ctx.lineTo(-47, 15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#ffd43b';
+          ctx.beginPath();
+          ctx.moveTo(-47, 6);
+          ctx.lineTo(-47 - fl * 0.65, 9.5);
+          ctx.lineTo(-47, 13);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Wheels (local radius matches scaled body)
+        const localWheelR = car.wheelR / carDrawScale;
+        [-28, 28].forEach((wx) => {
+          ctx.save();
+          ctx.translate(wx, 18);
+          ctx.rotate(car.wheelRot * car.facing);
+          ctx.fillStyle = '#18222f';
+          ctx.beginPath();
+          ctx.arc(0, 0, localWheelR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = neonColor || '#d8e2ec';
+          ctx.lineWidth = neonColor ? 3.2 : 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, localWheelR * 0.56, 0, Math.PI * 2);
+          ctx.stroke();
+          // Spokes
+          ctx.lineWidth = 2.2;
+          for (let s = 0; s < 4; s++) {
+            const a = (s * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(Math.cos(a) * localWheelR * 0.56, Math.sin(a) * localWheelR * 0.56);
+            ctx.stroke();
+          }
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      function drawBall() {
+        // Motion trail
+        for (let i = 0; i < ballTrail.length; i++) {
+          const t = ballTrail[i];
+          ctx.fillStyle = `rgba(255, 255, 255, ${t.life * 1.15})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, t.r * (t.life / 0.22), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Shadow on grass
+        const hAbove = Math.max(0, GROUND_Y - (ball.y + ball.r));
+        const shadowScale = Math.max(0.28, 1 - hAbove / 360);
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.34 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(ball.x, GROUND_Y + 4, ball.r * 1.05 * shadowScale, 7 * shadowScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.save();
+        ctx.translate(ball.x, ball.y);
+        ctx.rotate(ball.angle);
+
+        // Ball base
+        const grad = ctx.createRadialGradient(-8, -9, 4, 0, 0, ball.r);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.8, '#e9ecef');
+        grad.addColorStop(1, '#adb5bd');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clip to circle for pentagon pattern
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.fillStyle = '#1f2933';
+        drawPentagon(0, 0, 10);
+        for (let i = 0; i < 5; i++) {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          drawPentagon(Math.cos(a) * 23, Math.sin(a) * 23, 8.5);
+        }
+        ctx.restore();
+
+        // Outer crisp rim
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, ball.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawPentagon(cx, cy, r) {
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          const x = cx + Math.cos(a) * r;
+          const y = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawPowerUps() {
+        for (let i = 0; i < powerUps.length; i++) {
+          const pu = powerUps[i];
+          const py = pu.y + Math.sin(worldTime * 4 + pu.bob) * 10;
+          ctx.save();
+          ctx.shadowColor = pu.color;
+          ctx.shadowBlur = 22;
+          ctx.fillStyle = 'rgba(12, 23, 38, 0.85)';
+          ctx.strokeStyle = pu.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(pu.x, py, pu.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.font = 'bold 28px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(pu.emoji, pu.x, py + 2);
+          ctx.restore();
+        }
+      }
+
+      function drawShockwaves() {
+        for (let i = 0; i < shockwaves.length; i++) {
+          const sw = shockwaves[i];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife) * 0.7;
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 6 * (sw.life / sw.maxLife);
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function drawFloatTexts() {
+        for (let i = 0; i < floatTexts.length; i++) {
+          const ft = floatTexts[i];
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.font = '900 30px "Segoe UI", Tahoma, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#000';
+          ctx.fillText(ft.text, ft.x + 2, ft.y + 2);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function drawParticles() {
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function render() {
+        // Clear full screen with seamless sky & soil extension
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        const dprBg = window.devicePixelRatio || 1;
+        const groundScreenY = (offsetY + GROUND_Y * scale) * dprBg;
+        const bgSky = ctx.createLinearGradient(0, 0, 0, Math.max(1, groundScreenY));
+        const thBg = activeStage.theme;
+        bgSky.addColorStop(0, thBg.skyTop);
+        bgSky.addColorStop(0.65, thBg.skyMid);
+        bgSky.addColorStop(1, thBg.turfEdge);
+        ctx.fillStyle = bgSky;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = thBg.soil;
+        ctx.fillRect(0, groundScreenY + 24 * scale * dprBg, canvas.width, canvas.height);
+
+        const dpr = window.devicePixelRatio || 1;
+        const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
+        const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake * 1.4 : 0;
+
+        ctx.setTransform(
+          scale * dpr,
+          0,
+          0,
+          scale * dpr,
+          (offsetX + shakeX * scale) * dpr,
+          (offsetY + shakeY * scale) * dpr
+        );
+
+        drawStadium();
+        drawWeather(0.016);
+        drawGrass();
+        drawObstacles();
+        drawCar(carBlue);
+        drawCar(carOrange);
+        drawBall();
+        // Draw goals over edge of ball/cars so netting feels realistic when ball enters
+        drawGoal('left');
+        drawGoal('right');
+        drawPowerUps();
+        if (buffs.orangeFreeze > 0) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(102, 217, 232, 0.36)';
+          ctx.strokeStyle = '#99e9f2';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.roundRect(carOrange.x - 95, carOrange.y - 68, 190, 128, 18);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        drawShockwaves();
+        drawParticles();
+        drawFloatTexts();
+      }
+
+      // ---------- Resize & Main Loop ----------
+      function resize() {
+        const rect = stageWrap.getBoundingClientRect();
+        viewW = Math.max(320, rect.width);
+        viewH = Math.max(240, rect.height);
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+
+        scale = Math.min(viewW / W, viewH / H);
+        offsetX = (viewW - W * scale) / 2;
+        offsetY = (viewH - H * scale) / 2;
+        render();
+      }
+
+      let rafId = null;
+      let lastTime = 0;
+
+      function loop(ts) {
+        if (!lastTime) lastTime = ts;
+        const dt = Math.min(0.033, Math.max(0.001, (ts - lastTime) / 1000));
+        lastTime = ts;
+
+        update(dt);
+        render();
+        rafId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => {
+        setTimeout(resize, 120);
+        setTimeout(resize, 320);
+      });
+      function initGame() {
+        applyStage(1);
+        updateCoinsUI();
+        resize();
+        updateHUD();
+        if (rafId) cancelAnimationFrame(rafId);
+        lastTime = 0;
+        rafId = requestAnimationFrame(loop);
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGame);
+      } else {
+        initGame();
+      }
+      window.addEventListener('load', () => {
+        resize();
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.protocol === 'http:')) {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
